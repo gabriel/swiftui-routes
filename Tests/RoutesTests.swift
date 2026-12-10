@@ -5,7 +5,7 @@ import SwiftUISnapshotTesting
 import Testing
 
 @MainActor
-@Suite(.snapshots(record: .failed))
+@Suite(.snapshots(record: .never))
 struct RoutesTests {
     @Test
     func testRouteValue() throws {
