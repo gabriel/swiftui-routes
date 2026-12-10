@@ -26,10 +26,10 @@ private struct RouteSheetModifier: ViewModifier {
             .sheet(item: sheetItem, onDismiss: onDismiss) { route in
                 if stacked {
                     RouteStack(routes: routes) {
-                        routes.view(route.base)
+                        routes.view(route)
                     }
                 } else {
-                    routes.view(route.base)
+                    routes.view(route)
                 }
             }
     }

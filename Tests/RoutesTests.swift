@@ -102,7 +102,7 @@ struct RoutesTests {
                 .background(.red)
         }
 
-        let view = routes.view(path: "/route-a")
+        let view = routes.view("/route-a")
 
         assertRender(view: view, device: .any)
     }

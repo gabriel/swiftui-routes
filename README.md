@@ -34,8 +34,8 @@ var routes: Routes {
 }
 ```
 
-- 🛤️ Path registrations use URL-style patterns. The closure receives a `Route` so you can pull out parameters or query items with `route.param(_:)` or `route.params`.
-- 🏷️ Type registrations work with any `Routable`. Conforming types define how to turn a value into the resource path that should be presented.
+- 🛤️ Path registrations use URL-style patterns. The closure receives a `Route` so you can pull out parameters or query items with `route.param(_:)` or `route.params`. Exact paths take precedence over patterns. Re-registering a path or pattern replaces its builder. A query item with the same name as a path parameter overrides the captured value for both `id` and `:id` lookups.
+- 🏷️ Type registrations work with any `Routable`. An explicit type registration takes precedence over path matching, including for `String`, `URL`, and `Route`. An `AnyRoutable` uses its own type registration when present, then the wrapped type. Without a type registration, the router resolves the value’s route by path.
 
 ```swift
 struct Album: Routable {
@@ -51,7 +51,7 @@ Explore `Examples/MusicApp` for a complete sample integrating SwiftUI Routes; op
 
 ## 📱 Requirements
 
-- iOS 17.0+ / macOS 15.0+
+- iOS 17+, macOS 15+, tvOS 18+, watchOS 11+, visionOS 2+
 - Swift 6.0+
 
 ## 📦 Installation
@@ -231,11 +231,11 @@ public struct ExampleView: View {
         NavigationStack(path: $path) {
             List {
                 Button("A view in PackageA") {
-                    path.push("/a/1", params: ["text": "Hello!"])
+                    path.push(path: "/a/1", params: ["text": "Hello!"])
                 }
 
                 Button("A view in PackageB") {
-                    path.push("/b/2", params: ["systemName": "heart"])
+                    path.push(path: "/b/2", params: ["systemName": "heart"])
                 }
             }
             .routesDestination(routes: routes, path: $path)
@@ -252,9 +252,10 @@ In PackageA:
 import SwiftUI
 import SwiftUIRoutes
 
+@MainActor
 public func register(routes: Routes) {
     routes.register(path: "/a/:id") { url in
-        Text(url.params["text"])
+        Text(url.params["text"] ?? "")
     }
 }
 ```
@@ -265,6 +266,7 @@ In PackageB:
 import SwiftUI
 import SwiftUIRoutes
 
+@MainActor
 public func register(routes: Routes) {
     routes.register(path: "/b/:id") { url in
         Image(systemName: url.params["systemName"] ?? "heart.fill")

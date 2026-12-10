@@ -13,3 +13,11 @@
 ## Delegated prompt
 
 > Monitor the open PR for the current branch in /Users/gabe/projects.next/swiftui-routes. Check the head SHA and all GitHub checks. Fix and push any PR check failures, and monitor the resulting head again. If no checks are configured, report that explicitly and verify the head with swift test. Do not merge.
+
+## Follow-up request
+
+> fix all the issues you found in PR #6, turn the known issues into passing regression tests, and verify the build on every platform we support
+
+## Delegated prompt for the updated PR
+
+> Monitor the updated head of PR #6 in /Users/gabe/projects.next/swiftui-routes. Verify its SHA and GitHub checks. Fix and push any check failures, then monitor again. If there are no configured checks, verify this head with swift test. Do not merge.

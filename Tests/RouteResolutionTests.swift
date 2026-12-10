@@ -63,9 +63,7 @@ struct RouteResolutionTests {
         #expect(received == [expected])
 
         _ = routes.view(link)
-        withKnownIssue("String.route keeps the query in the lookup path") {
-            #expect(received == [expected, expected])
-        }
+        #expect(received == [expected, expected])
     }
 
     @Test
@@ -79,10 +77,9 @@ struct RouteResolutionTests {
         let url = try #require(URL(string: "/album/42?id=99"))
         _ = routes.view(url)
         let route = try #require(received)
-        let id = try #require(route.param("id"))
-        withKnownIssue("Merging the query updates only one spelling of the path parameter") {
-            #expect(route.param(":id") == id)
-        }
+        #expect(route.param("id") == "99")
+        #expect(route.param(":id") == "99")
+        #expect(route.params == ["id": "99", ":id": "99"])
     }
 
     @Test
@@ -95,9 +92,61 @@ struct RouteResolutionTests {
         }
         let url = try #require(URL(string: "/artist/AC%2FDC"))
         _ = routes.view(url)
-        withKnownIssue("URL.path decodes the slash before the matcher splits the path") {
-            #expect(id == "AC/DC")
+        #expect(id == "AC/DC")
+    }
+
+    @Test
+    func encodedSlashKeepsItsBoundaryThroughSerializationAndDispatch() throws {
+        let routes = Routes()
+        var matches: [String] = []
+        routes.register(path: "/artist/AC/DC") { _ in
+            matches.append("exact")
+            return EmptyView()
         }
+        routes.register(path: "/artist/:name") { route in
+            matches.append(route.param("name") ?? "")
+            return EmptyView()
+        }
+
+        for link in ["music://artist/AC%2fDC", "/artist/AC%252FDC", "/artist/AC/DC"] {
+            let encoded = try JSONEncoder().encode(Route(string: link))
+            let restored = try JSONDecoder().decode(Route.self, from: encoded)
+            _ = routes.view(restored)
+        }
+        #expect(matches == ["AC/DC", "AC%2FDC", "exact"])
+    }
+
+    @Test
+    func registrationsForBuiltInTypesAreReachable() throws {
+        let routes = Routes()
+        var matches: [String] = []
+        routes.register(path: "/home") { _ in
+            matches.append("path")
+            return EmptyView()
+        }
+        routes.register(type: String.self) { _ in
+            matches.append("string")
+            return EmptyView()
+        }
+        routes.register(type: URL.self) { _ in
+            matches.append("url")
+            return EmptyView()
+        }
+        routes.register(type: Route.self) { _ in
+            matches.append("route")
+            return EmptyView()
+        }
+
+        _ = routes.view("/home")
+        _ = routes.view(try #require(URL(string: "/home")))
+        _ = routes.view(AnyRoutable(Route("/home")))
+
+        routes.register(type: AnyRoutable.self) { _ in
+            matches.append("wrapper")
+            return EmptyView()
+        }
+        _ = routes.view(AnyRoutable("/home"))
+        #expect(matches == ["string", "url", "route", "wrapper"])
     }
 
     @Test
@@ -113,9 +162,7 @@ struct RouteResolutionTests {
         _ = routes.view("/home")
         #expect(destinations == ["replacement"])
         _ = routes.view("/album/42")
-        withKnownIssue("Repeated parameterized registrations leave the first builder active") {
-            #expect(destinations == ["replacement", "replacement"])
-        }
+        #expect(destinations == ["replacement", "replacement"])
     }
 
     @Test
@@ -131,9 +178,7 @@ struct RouteResolutionTests {
             return EmptyView()
         }
         _ = routes.view("/time/12:30")
-        withKnownIssue("A literal colon anywhere sends the registration to the pattern list") {
-            #expect(destinations == ["exact"])
-        }
+        #expect(destinations == ["exact"])
     }
 
     @Test
@@ -176,12 +221,13 @@ struct RouteResolutionTests {
 
         let selection = Selection()
         let item = AnyRoutable(selection)
+        let entries = [item: "original"]
         let originalID = item.id
         selection.albumID.withLock { $0 = "99" }
 
-        withKnownIssue("AnyRoutable recomputes its identity and hash from the live payload") {
-            #expect(item.id == originalID)
-        }
+        #expect(item.id == originalID)
+        #expect(entries[AnyRoutable(originalID)] == "original")
+        #expect(entries[item] == "original")
     }
 
     @Test
@@ -190,8 +236,6 @@ struct RouteResolutionTests {
         let upper = try #require(URL(string: "HTTPS://localhost/album/42"))
         let expected = Route("/album/42")
         #expect(lower.route == expected)
-        withKnownIssue("Uppercase HTTPS is classified as a custom scheme on a single-label host") {
-            #expect(upper.route == expected)
-        }
+        #expect(upper.route == expected)
     }
 }
