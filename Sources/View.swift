@@ -36,8 +36,14 @@ private struct RouteButtonStyleModifier: ViewModifier {
         case .borderedProminent:
             content
                 .buttonStyle(.borderedProminent)
+        #if os(visionOS) || compiler(<6.2)
         case .glass:
-            if #available(iOS 26.0, macOS 26.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+            content.buttonStyle(.bordered)
+        case .glassProminent:
+            content.buttonStyle(.borderedProminent)
+        #else
+        case .glass:
+            if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, *) {
                 content
                     .buttonStyle(.glass)
             } else {
@@ -45,13 +51,14 @@ private struct RouteButtonStyleModifier: ViewModifier {
                     .buttonStyle(.bordered)
             }
         case .glassProminent:
-            if #available(iOS 26.0, macOS 26.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+            if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, *) {
                 content
                     .buttonStyle(.glassProminent)
             } else {
                 content
                     .buttonStyle(.borderedProminent)
             }
+        #endif
         }
     }
 }

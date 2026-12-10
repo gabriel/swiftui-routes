@@ -34,23 +34,29 @@ extension URL {
         return URL(string: urlString)
     }
 
-    var normalizedPath: String {
-        // If there's a host but the path is empty or doesn't match HTTP(S) patterns,
-        // treat the host as part of the path
-        if let host = host, !host.isEmpty {
-            // Check if this is a standard HTTP(S) URL or has a real domain structure
-            if scheme == nil || (scheme != "http" && scheme != "https" && !host.contains(".")) {
-                // Custom scheme without proper domain - include host in path
-                if path.isEmpty {
-                    return "/\(host)"
-                } else {
-                    return "/\(host)\(path)"
-                }
-            }
+    private var routeHost: String? {
+        guard let host, !host.isEmpty else { return nil }
+        let scheme = scheme?.lowercased()
+        if scheme == nil || (scheme != "http" && scheme != "https" && !host.contains(".")) {
+            return host
         }
-        
-        // Standard case - just use the path
+        return nil
+    }
+
+    var normalizedPath: String {
+        if let routeHost {
+            return "/\(routeHost)\(path)"
+        }
         return path.isEmpty ? "/" : path
+    }
+
+    // A decoded path is sufficient unless a slash belongs to a single component.
+    var componentsWithEscapedSlash: [String]? {
+        let encoded = path(percentEncoded: true)
+        guard encoded.range(of: "%2f", options: .caseInsensitive) != nil else { return nil }
+        var components = routeHost.map { [$0] } ?? []
+        components += encoded.split(separator: "/").map { $0.removingPercentEncoding ?? String($0) }
+        return components
     }
 
     var params: [String: String] {

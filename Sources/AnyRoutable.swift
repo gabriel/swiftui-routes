@@ -2,17 +2,15 @@ import Foundation
 
 public struct AnyRoutable: Routable, Hashable, Identifiable {
     public let base: any Routable
+    public let route: Route
 
     public init(_ routable: any Routable) {
         if let existing = routable as? AnyRoutable {
             self = existing
         } else {
             self.base = routable
+            self.route = routable.route
         }
-    }
-
-    public var route: Route {
-        base.route
     }
 
     public var id: Route {
