@@ -13,13 +13,13 @@ SwiftUI Routes is a library to register routes using values or URLs and optional
 
 ## 📝 Register
 
-Start by creating a `Routes.swift` file and registering destinations. Registrations accept either a resource path (string) or a `Routable` value. Paths can be parameterized to include params (like `id`).
+Create the registry once in `Routes.swift` and share it across your navigation stacks and sheets. Register destinations by path or type. A path can capture parameters such as `id`.
 
 ```swift
 import SwiftUIRoutes
 
 @MainActor
-var routes: Routes {
+let routes: Routes = {
     let routes = Routes()
     routes.register(path: "/album/:id") { route in
         if let id = route.param("id") {
@@ -31,7 +31,7 @@ var routes: Routes {
         AlbumDetailView(album: album)
     }
     return routes
-}
+}()
 ```
 
 - 🛤️ Path registrations use URL-style patterns. The closure receives a `Route` so you can pull out parameters or query items with `route.param(_:)` or `route.params`. Exact paths take precedence over patterns. Re-registering a path or pattern replaces its builder. A query item with the same name as a path parameter overrides the captured value for both `id` and `:id` lookups.
@@ -42,6 +42,27 @@ struct Album: Routable {
     var id: String
 
     var route: Route { Route("/album/\(id)") }
+}
+```
+
+## Checking and resolving destinations
+
+Use `routes.canOpen(url)` to check a link without creating a view. To inspect a match, copy `routes.resolver` on the main actor. This sendable snapshot contains the matching rules and can run off the main actor. Capture a new snapshot to see later registrations.
+
+```swift
+let resolver = routes.resolver
+if case let .path(pattern, route) = resolver.resolve("/album/42?tab=tracks") {
+    print(pattern, route.param("id") ?? "") // /album/:id 42
+}
+```
+
+When multiple patterns match, the first registered pattern wins. Replacing its builder preserves that order. For an explicit type registration that accepts a value outside `Routable`, use `routes.view(registeredValue: value)`. It returns `nil` when the type has no builder.
+
+Register a fallback to customize the screen for unmatched routes. The fallback leaves `canOpen` false for those inputs. The default screen shows a short message in release builds and includes the requested path and registration count in debug builds.
+
+```swift
+routes.registerFallback { _ in
+    Text("This page is unavailable.")
 }
 ```
 
@@ -209,12 +230,12 @@ import SwiftUI
 import SwiftUIRoutes
 
 @MainActor
-var routes: Routes {
+let routes: Routes = {
     let routes = Routes()
     PackageA.register(routes: routes)
     PackageB.register(routes: routes)
     return routes
-}
+}()
 ```
 
 In PackageC:

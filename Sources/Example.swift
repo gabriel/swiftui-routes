@@ -1,11 +1,11 @@
 import SwiftUI
 
 @MainActor
-var previewRoutes: Routes {
+let previewRoutes: Routes = {
     let routes = Routes()
     register(routes: routes)
     return routes
-}
+}()
 
 @MainActor
 private func register(routes: Routes) {

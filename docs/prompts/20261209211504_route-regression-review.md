@@ -29,3 +29,11 @@
 ## Delegated prompt for the evaluation log
 
 > Check the updated head of PR #6 in /Users/gabe/projects.next/swiftui-routes. Monitor the GitHub checks and fix any failures, then recheck after any push. If no checks are configured, run swift test at the pushed commit and confirm the SHA. Do not merge.
+
+## Follow-up implementation
+
+> implement all 5 of those improvements in PR #6, keep the public API compatible, and rerun the tests and benchmarks to verify the improvements
+
+## Delegated prompt for the implementation
+
+> Monitor PR #6 at its latest pushed commit in /Users/gabe/projects.next/swiftui-routes. Verify the SHA and GitHub checks, fix and push any check failures, and recheck the resulting head. If there are no checks, rerun swift test and confirm the SHA. Do not merge.
