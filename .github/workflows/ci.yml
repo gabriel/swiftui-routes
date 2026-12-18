@@ -1,0 +1,61 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS tests and snapshots
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run Swift package tests
+        env:
+          SNAPSHOT_ARTIFACTS: ${{ runner.temp }}/snapshots
+        run: swift test --force-resolved-versions
+      - name: Save mismatched snapshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macOS-snapshot-failures
+          path: ${{ runner.temp }}/snapshots
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ios:
+    name: iOS tests and snapshots
+    # This image includes the iOS 26.0 runtime used by the reference images.
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run tests on iPhone 17
+        # Simulator clones change SIMULATOR_DEVICE_NAME and the snapshot filenames.
+        run: |
+          xcodebuild test -scheme SwiftUIRoutes \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0' \
+            -parallel-testing-enabled NO \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult"
+      - name: Save test results and snapshot attachments
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iOS-test-results
+          path: ${{ runner.temp }}/Tests.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
