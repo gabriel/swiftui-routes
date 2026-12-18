@@ -34,7 +34,7 @@ jobs:
 
   ios:
     name: iOS tests and snapshots
-    # This image includes the iOS 26.0 runtime used by the reference images.
+    # This image includes the iOS 26.0.1 runtime.
     runs-on: macos-15
     timeout-minutes: 25
     env:
@@ -43,11 +43,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Use the iOS 26.0 references for the 26.0.1 simulator
+        working-directory: Tests/__Snapshots__/RoutesTests
+        run: |
+          for image in *-iOS-iPhone_17-26_0.*.png; do
+            ln -s "$image" "${image/-26_0./-26_0_1.}"
+          done
       - name: Run tests on iPhone 17
         # Simulator clones change SIMULATOR_DEVICE_NAME and the snapshot filenames.
         run: |
           xcodebuild test -scheme SwiftUIRoutes \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0' \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0.1' \
             -parallel-testing-enabled NO \
             -onlyUsePackageVersionsFromResolvedFile \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult"
