@@ -296,3 +296,17 @@ public func register(routes: Routes) {
 ```
 
 This keeps navigation declarative and avoids mutual dependencies between packages because the shared `Routes` instance lives in the root target while features register themselves.
+
+## Running the tests
+
+[GitHub Actions](.github/workflows/ci.yml) runs the full suite on macOS and iOS for every pull request and push to `main`. To reproduce the checks with the Xcode versions listed in the workflow, run these commands from the package root.
+
+```sh
+swift test --force-resolved-versions
+
+xcodebuild test -scheme SwiftUIRoutes \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0' \
+  -parallel-testing-enabled NO -onlyUsePackageVersionsFromResolvedFile
+```
+
+The iOS snapshot filenames include the simulator name and OS version. Use a simulator named `iPhone 17` running iOS 26.0 and keep parallel testing off to avoid renamed simulator clones. Snapshot recording is disabled. When a comparison fails, download the macOS images or the iOS test result bundle from the workflow run to inspect the difference.
