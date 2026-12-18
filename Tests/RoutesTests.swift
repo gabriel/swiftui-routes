@@ -5,7 +5,7 @@ import SwiftUISnapshotTesting
 import Testing
 
 @MainActor
-@Suite(.snapshots(record: .failed))
+@Suite(.snapshots(record: .never))
 struct RoutesTests {
     @Test
     func testRouteValue() throws {
@@ -102,7 +102,7 @@ struct RoutesTests {
                 .background(.red)
         }
 
-        let view = routes.view(path: "/route-a")
+        let view = routes.view("/route-a")
 
         assertRender(view: view, device: .any)
     }

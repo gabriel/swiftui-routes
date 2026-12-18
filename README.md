@@ -13,13 +13,13 @@ SwiftUI Routes is a library to register routes using values or URLs and optional
 
 ## 📝 Register
 
-Start by creating a `Routes.swift` file and registering destinations. Registrations accept either a resource path (string) or a `Routable` value. Paths can be parameterized to include params (like `id`).
+Create the registry once in `Routes.swift` and share it across your navigation stacks and sheets. Register destinations by path or type. A path can capture parameters such as `id`.
 
 ```swift
 import SwiftUIRoutes
 
 @MainActor
-var routes: Routes {
+let routes: Routes = {
     let routes = Routes()
     routes.register(path: "/album/:id") { route in
         if let id = route.param("id") {
@@ -31,11 +31,11 @@ var routes: Routes {
         AlbumDetailView(album: album)
     }
     return routes
-}
+}()
 ```
 
-- 🛤️ Path registrations use URL-style patterns. The closure receives a `Route` so you can pull out parameters or query items with `route.param(_:)` or `route.params`.
-- 🏷️ Type registrations work with any `Routable`. Conforming types define how to turn a value into the resource path that should be presented.
+- 🛤️ Path registrations use URL-style patterns. The closure receives a `Route` so you can pull out parameters or query items with `route.param(_:)` or `route.params`. Exact paths take precedence over patterns. Re-registering a path or pattern replaces its builder. A query item with the same name as a path parameter overrides the captured value for both `id` and `:id` lookups.
+- 🏷️ Type registrations work with any `Routable`. An explicit type registration takes precedence over path matching, including for `String`, `URL`, and `Route`. An `AnyRoutable` uses its own type registration when present, then the wrapped type. Without a type registration, the router resolves the value’s route by path.
 
 ```swift
 struct Album: Routable {
@@ -45,13 +45,34 @@ struct Album: Routable {
 }
 ```
 
+## Checking and resolving destinations
+
+Use `routes.canOpen(url)` to check a link without creating a view. To inspect a match, copy `routes.resolver` on the main actor. This sendable snapshot contains the matching rules and can run off the main actor. Capture a new snapshot to see later registrations.
+
+```swift
+let resolver = routes.resolver
+if case let .path(pattern, route) = resolver.resolve("/album/42?tab=tracks") {
+    print(pattern, route.param("id") ?? "") // /album/:id 42
+}
+```
+
+When multiple patterns match, the first registered pattern wins. Replacing its builder preserves that order. For an explicit type registration that accepts a value outside `Routable`, use `routes.view(registeredValue: value)`. It returns `nil` when the type has no builder.
+
+Register a fallback to customize the screen for unmatched routes. The fallback leaves `canOpen` false for those inputs. The default screen shows a short message in release builds and includes the requested path and registration count in debug builds.
+
+```swift
+routes.registerFallback { _ in
+    Text("This page is unavailable.")
+}
+```
+
 ## 🎵 Example Project
 
 Explore `Examples/MusicApp` for a complete sample integrating SwiftUI Routes; open `Examples/MusicApp/MusicApp.xcodeproj` in Xcode to run it.
 
 ## 📱 Requirements
 
-- iOS 17.0+ / macOS 15.0+
+- iOS 17+, macOS 15+, tvOS 18+, watchOS 11+, visionOS 2+
 - Swift 6.0+
 
 ## 📦 Installation
@@ -209,12 +230,12 @@ import SwiftUI
 import SwiftUIRoutes
 
 @MainActor
-var routes: Routes {
+let routes: Routes = {
     let routes = Routes()
     PackageA.register(routes: routes)
     PackageB.register(routes: routes)
     return routes
-}
+}()
 ```
 
 In PackageC:
@@ -231,11 +252,11 @@ public struct ExampleView: View {
         NavigationStack(path: $path) {
             List {
                 Button("A view in PackageA") {
-                    path.push("/a/1", params: ["text": "Hello!"])
+                    path.push(path: "/a/1", params: ["text": "Hello!"])
                 }
 
                 Button("A view in PackageB") {
-                    path.push("/b/2", params: ["systemName": "heart"])
+                    path.push(path: "/b/2", params: ["systemName": "heart"])
                 }
             }
             .routesDestination(routes: routes, path: $path)
@@ -252,9 +273,10 @@ In PackageA:
 import SwiftUI
 import SwiftUIRoutes
 
+@MainActor
 public func register(routes: Routes) {
     routes.register(path: "/a/:id") { url in
-        Text(url.params["text"])
+        Text(url.params["text"] ?? "")
     }
 }
 ```
@@ -265,6 +287,7 @@ In PackageB:
 import SwiftUI
 import SwiftUIRoutes
 
+@MainActor
 public func register(routes: Routes) {
     routes.register(path: "/b/:id") { url in
         Image(systemName: url.params["systemName"] ?? "heart.fill")

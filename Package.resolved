@@ -1,5 +1,5 @@
 {
-  "originHash" : "b5392321a5f5074c209d0266137b527f5901c81fb06aa1e4300f1f3da2200392",
+  "originHash" : "1bf6501e2e5e4014639d25ce5c1105f3df04d988a0a33a23185070db6c21cbb4",
   "pins" : [
     {
       "identity" : "swift-custom-dump",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-snapshot-testing",
       "state" : {
-        "revision" : "37230a37e83f1b7023be08e1b1a2603fcb1567fb",
-        "version" : "1.18.4"
+        "revision" : "1488390b0735e726564b948bf08b384398bdab5c",
+        "version" : "1.19.7"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/gabriel/swiftui-snapshot-testing",
       "state" : {
-        "revision" : "6d6c442121ad106b8c210e220784e28fb161e71b",
-        "version" : "0.1.10"
+        "revision" : "e4a726e817682139cb4c9882bd4d14cbb4e076f1",
+        "version" : "0.1.13"
       }
     },
     {

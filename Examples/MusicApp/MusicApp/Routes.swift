@@ -1,7 +1,7 @@
 import SwiftUIRoutes
 
 @MainActor
-var routes: Routes {
+let routes: Routes = {
     let routes = Routes()
     
     routes.register(path: "/album/:id") { route in
@@ -17,4 +17,4 @@ var routes: Routes {
     }
 
     return routes
-}
+}()

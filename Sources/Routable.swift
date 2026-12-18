@@ -5,7 +5,7 @@ public protocol Routable: Sendable {
 }
 
 extension String: Routable {
-    public var route: Route { .init(self) }
+    public var route: Route { .init(string: self) }
 }
 
 extension URL: Routable {

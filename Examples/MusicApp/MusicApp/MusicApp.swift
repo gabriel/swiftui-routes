@@ -14,7 +14,7 @@ struct MusicApp: App {
                 AlbumListView()
                     .routesDestination(routes: routes, path: $path)
             }
-            .routeSheet(routes: routes, item: $sheet)
+            .routeSheet(routes: routes, item: $sheet, stacked: true)
             .onOpenURL(perform: handleDeepLink(_:))
         }
     }

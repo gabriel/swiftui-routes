@@ -2,11 +2,13 @@ import Foundation
 
 public struct Route: Sendable, Hashable, ExpressibleByStringLiteral, Routable, Codable {
     public let path: String
-    public let params: [String: String]
+    public internal(set) var params: [String: String]
+    let componentsWithEscapedSlash: [String]?
 
     public init(_ path: String, _ params: [String: String] = [:]) {
         self.path = path
         self.params = params
+        self.componentsWithEscapedSlash = nil
     }
 
     public init(stringLiteral value: StringLiteralType) {
@@ -16,7 +18,9 @@ public struct Route: Sendable, Hashable, ExpressibleByStringLiteral, Routable, C
     public var route: Route { self }
 
     public init(url: URL) {
-        self.init(url.normalizedPath, url.params)
+        self.path = url.normalizedPath
+        self.params = url.params
+        self.componentsWithEscapedSlash = url.componentsWithEscapedSlash
     }
 
     public init(string: String) {
@@ -28,16 +32,12 @@ public struct Route: Sendable, Hashable, ExpressibleByStringLiteral, Routable, C
     }
 
     public func param(_ key: String) -> String? {
-        if let value = params[key] {
-            return value
-        }
-
         let normalizedKey = key.hasPrefix(":") ? String(key.dropFirst()) : key
         if normalizedKey.isEmpty {
-            return nil
+            return params[key]
         }
 
-        if let value = params[":\(normalizedKey)"] {
+        if let value = params[normalizedKey] ?? params[":\(normalizedKey)"] {
             return value
         }
 
