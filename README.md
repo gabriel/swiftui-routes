@@ -309,4 +309,4 @@ xcodebuild test -scheme SwiftUIRoutes \
   -parallel-testing-enabled NO -onlyUsePackageVersionsFromResolvedFile
 ```
 
-The iOS snapshot filenames include the simulator name and OS version. Use a simulator named `iPhone 17` running iOS 26.0 and keep parallel testing off to avoid renamed simulator clones. Snapshot recording is disabled. When a comparison fails, download the macOS images or the iOS test result bundle from the workflow run to inspect the difference.
+The iOS snapshot filenames include the simulator name and OS version. The local command uses an `iPhone 17` on iOS 26.0. GitHub hosts iOS 26.0.1, so the workflow temporarily links its patch-specific filenames to the same 26.0 images. Keep parallel testing off to avoid renamed simulator clones. Snapshot recording is disabled. When a comparison fails, download the macOS images or the iOS test result bundle from the workflow run to inspect the difference.
