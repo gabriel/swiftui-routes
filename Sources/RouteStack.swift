@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftUIRoutes
 
 public struct RouteStack<Content: View>: View {
     @State private var path = RoutePath()

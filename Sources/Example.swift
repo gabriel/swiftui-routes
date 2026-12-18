@@ -10,6 +10,6 @@ let previewRoutes: Routes = {
 @MainActor
 private func register(routes: Routes) {
     routes.register(path: "/example/:id") { route in
-        Text("Example \(route)")
+        Text("Example \(route.description)")
     }
 }

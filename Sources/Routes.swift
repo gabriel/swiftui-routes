@@ -50,18 +50,18 @@ public final class Routes {
 
     @ViewBuilder
     public func view(_ routable: Routable) -> some View {
-        switch resolver.resolve(routable) {
-        case .value(let value):
+        switch resolver.resolution(for: routable) {
+        case .matched(.value(let value)):
             view(registeredValue: value)
-        case .path(let pattern, let route):
+        case .matched(.path(let pattern, let route)):
             paths[pattern]?(route)
-        case nil:
+        case .missing(let route):
             if let fallback {
-                fallback(routable.route)
+                fallback(route)
             } else {
                 Text("Destination unavailable")
                 #if DEBUG
-                Text("No destination registered for \(routable.route.path) (\(paths.count) paths)")
+                Text("No destination registered for \(route.path) (\(paths.count) paths)")
                 #endif
             }
         }

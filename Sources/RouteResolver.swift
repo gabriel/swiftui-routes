@@ -17,14 +17,14 @@ public struct RouteResolver: Sendable {
     }
 
     mutating func register(path: String) {
-        let parts = path.split(separator: "/")
+        let parts = Route.splitPath(path)
         var parameters: [(index: Int, name: String)] = []
         var literals: [(index: Int, value: String)] = []
         for (index, part) in parts.enumerated() {
             if part.hasPrefix(":"), part.count > 1 {
                 parameters.append((index, String(part.dropFirst())))
             } else {
-                literals.append((index, String(part)))
+                literals.append((index, part))
             }
         }
 
@@ -42,20 +42,45 @@ public struct RouteResolver: Sendable {
 
     /// Returns the same destination selected by Routes.view, or nil for an unregistered input.
     public func resolve(_ value: any Routable) -> Match? {
+        guard case let .matched(match) = resolution(for: value) else { return nil }
+        return match
+    }
+
+    enum Resolution {
+        case matched(Match)
+        case missing(Route)
+    }
+
+    // Keep the exact value used during lookup for the fallback. A Routable may
+    // compute a different route on its next read.
+    func resolution(for value: any Routable) -> Resolution {
         if types.contains(ObjectIdentifier(type(of: value))) {
-            return .value(value)
+            return .matched(.value(value))
         }
         if let boxed = value as? AnyRoutable, types.contains(ObjectIdentifier(type(of: boxed.base))) {
-            return .value(boxed.base)
+            return .matched(.value(boxed.base))
         }
 
         let route = value.route
-        if route.componentsWithEscapedSlash == nil, exactPaths.contains(route.path) {
-            return .path(pattern: route.path, route: route)
+        if route.componentsWithEscapedSlash == nil {
+            if exactPaths.contains(route.path) {
+                return .matched(.path(pattern: route.path, route: route))
+            }
+            // Preserve the previous URL lookup when only the unsuffixed path exists.
+            if route.path.hasSuffix("/"), route.path != "/" {
+                var trimmed = route.path[...]
+                while trimmed.last == "/", trimmed.utf8.count > 1 {
+                    trimmed.removeLast()
+                }
+                let path = String(trimmed)
+                if exactPaths.contains(path) {
+                    return .matched(.path(pattern: path, route: Route(path, route.params)))
+                }
+            }
         }
-        guard !groupsByCount.isEmpty else { return nil }
-        let parts = route.componentsWithEscapedSlash ?? route.path.split(separator: "/").map(String.init)
-        guard let groups = groupsByCount[parts.count] else { return nil }
+        guard !groupsByCount.isEmpty else { return .missing(route) }
+        let parts = route.pathComponents
+        guard let groups = groupsByCount[parts.count] else { return .missing(route) }
 
         // Probe only the first and last literal positions used by registered patterns.
         // Each bucket is ordered, but overlapping buckets can match in any order.
@@ -73,7 +98,7 @@ public struct RouteResolver: Sendable {
             }
         }
 
-        guard let best else { return nil }
+        guard let best else { return .missing(route) }
         var matched = route
         for (index, name) in best.parameters {
             let alias = ":\(name)"
@@ -81,7 +106,7 @@ public struct RouteResolver: Sendable {
             matched.params[name] = value
             matched.params[alias] = value
         }
-        return .path(pattern: best.path, route: matched)
+        return .matched(.path(pattern: best.path, route: matched))
     }
 
     private struct LiteralPositions: Hashable, Sendable {
