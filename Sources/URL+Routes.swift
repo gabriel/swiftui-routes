@@ -43,20 +43,21 @@ extension URL {
         return nil
     }
 
-    var normalizedPath: String {
-        if let routeHost {
-            return "/\(routeHost)\(path)"
-        }
-        return path.isEmpty ? "/" : path
-    }
-
-    // A decoded path is sufficient unless a slash belongs to a single component.
-    var componentsWithEscapedSlash: [String]? {
+    var routePath: (path: String, componentsWithEscapedSlash: [String]?) {
+        // URL.path drops trailing slashes and returns an empty path for invalid UTF-8.
+        // Keep invalid escapes literal so a malformed link cannot turn into "/".
         let encoded = path(percentEncoded: true)
-        guard encoded.range(of: "%2f", options: .caseInsensitive) != nil else { return nil }
-        var components = routeHost.map { [$0] } ?? []
+        let host = routeHost
+        let decoded = encoded.removingPercentEncoding ?? encoded
+        let path = host.map { "/\($0)\(decoded)" } ?? (decoded.isEmpty ? "/" : decoded)
+
+        // Only retain extra boundaries when a decoded slash belongs to one component.
+        guard host?.utf8.contains(0x2F) == true || encoded.range(of: "%2f", options: .caseInsensitive) != nil else {
+            return (path, nil)
+        }
+        var components = host.map { [$0] } ?? []
         components += encoded.split(separator: "/").map { $0.removingPercentEncoding ?? String($0) }
-        return components
+        return (path, components)
     }
 
     var params: [String: String] {

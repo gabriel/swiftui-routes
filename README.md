@@ -34,7 +34,7 @@ let routes: Routes = {
 }()
 ```
 
-- 🛤️ Path registrations use URL-style patterns. The closure receives a `Route` so you can pull out parameters or query items with `route.param(_:)` or `route.params`. Exact paths take precedence over patterns. Re-registering a path or pattern replaces its builder. A query item with the same name as a path parameter overrides the captured value for both `id` and `:id` lookups.
+- 🛤️ Path registrations use URL-style patterns. The closure receives a `Route` so you can pull out parameters or query items with `route.param(_:)` or `route.params`. Exact paths take precedence over patterns. For exact paths, a request for `/album/` tries `/album/` first and then `/album`. A percent-encoded slash stays inside its path component. Re-registering a path or pattern replaces its builder. A query item with the same name as a path parameter overrides the captured value for both `id` and `:id` lookups.
 - 🏷️ Type registrations work with any `Routable`. An explicit type registration takes precedence over path matching, including for `String`, `URL`, and `Route`. An `AnyRoutable` uses its own type registration when present, then the wrapped type. Without a type registration, the router resolves the value’s route by path.
 
 ```swift
@@ -81,7 +81,7 @@ Explore `Examples/MusicApp` for a complete sample integrating SwiftUI Routes; op
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/gabriel/swiftui-routes", from: "0.2.1")
+    .package(url: "https://github.com/gabriel/swiftui-routes", from: "0.4.0")
 ]
 
 .target(

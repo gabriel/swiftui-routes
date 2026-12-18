@@ -18,9 +18,8 @@ public struct Route: Sendable, Hashable, ExpressibleByStringLiteral, Routable, C
     public var route: Route { self }
 
     public init(url: URL) {
-        self.path = url.normalizedPath
+        (self.path, self.componentsWithEscapedSlash) = url.routePath
         self.params = url.params
-        self.componentsWithEscapedSlash = url.componentsWithEscapedSlash
     }
 
     public init(string: String) {
@@ -29,6 +28,16 @@ public struct Route: Sendable, Hashable, ExpressibleByStringLiteral, Routable, C
         } else {
             self.init(string)
         }
+    }
+
+    // A combining mark can join a slash into one Swift Character. URL delimiters
+    // are ASCII bytes, independent of the graphemes on either side.
+    static func splitPath(_ path: String) -> [String] {
+        path.utf8.split(separator: 0x2F).map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    var pathComponents: [String] {
+        componentsWithEscapedSlash ?? Self.splitPath(path)
     }
 
     public func param(_ key: String) -> String? {
@@ -41,9 +50,8 @@ public struct Route: Sendable, Hashable, ExpressibleByStringLiteral, Routable, C
             return value
         }
 
-        for segment in path.split(separator: "/", omittingEmptySubsequences: true) {
-            guard let colonIndex = segment.firstIndex(of: ":") else { continue }
-            var remainder = segment[colonIndex...].dropFirst()
+        for segment in pathComponents where segment.hasPrefix(":") {
+            var remainder = segment.dropFirst()
             if remainder.hasSuffix("?") {
                 remainder = remainder.dropLast()
             }
