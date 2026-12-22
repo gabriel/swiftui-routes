@@ -2,6 +2,15 @@
 
 SwiftUI Routes is a library to register routes using values or URLs and optional helpers to navigate to them via SwiftUI. No weird abstractions, just route definitions and view helpers.
 
+## 🎵 Routes in action
+
+In [MusicApp](Examples/MusicApp), opening `myapp://album/sunrise-drive` pushes the album onto the navigation stack. Add `?presentation=sheet` and the [app's deep link handler](Examples/MusicApp/MusicApp/MusicApp.swift) presents the same [registered destination](Examples/MusicApp/MusicApp/Routes.swift) in a sheet.
+
+| Album library | Push onto the stack | Present a sheet |
+| :---: | :---: | :---: |
+| <img src="docs/media/albums.png" width="225" alt="MusicApp library with four albums and quick actions"> | <img src="docs/media/push.gif" width="225" alt="Sunrise Drive slides in over the library with a back button"> | <img src="docs/media/sheet.gif" width="225" alt="Sunrise Drive slides up in a sheet above the library"> |
+| [Xcode project](Examples/MusicApp/MusicApp.xcodeproj) | [Watch push (MP4)](docs/media/push.mp4) | [Watch sheet (MP4)](docs/media/sheet.mp4) |
+
 ## ✨ Features
 
 - 🎯 **Flexible Navigation**: Works seamlessly with custom navigation frameworks or presenters, or Apple's `NavigationStack` and sheets
@@ -65,10 +74,6 @@ routes.registerFallback { _ in
     Text("This page is unavailable.")
 }
 ```
-
-## 🎵 Example Project
-
-Explore `Examples/MusicApp` for a complete sample integrating SwiftUI Routes; open `Examples/MusicApp/MusicApp.xcodeproj` in Xcode to run it.
 
 ## 📱 Requirements
 
