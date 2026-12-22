@@ -4,7 +4,7 @@ SwiftUI Routes is a library to register routes using values or URLs and optional
 
 ## 🎵 Routes in action
 
-[MusicApp](Examples/MusicApp) runs natively on macOS, iPhone and iPad. Opening `myapp://album/sunrise-drive` pushes the album onto the navigation stack. Add `?presentation=sheet` and the [app's deep link handler](Examples/MusicApp/MusicApp/MusicApp.swift) presents the same [registered destination](Examples/MusicApp/MusicApp/Routes.swift) in a sheet.
+[MusicApp](Examples/MusicApp) uses [SettingsUI](https://github.com/gabriel/swift-settings-ui) for its album library and detail views on macOS 15+ and iOS 18+. Opening `myapp://album/sunrise-drive` pushes the album onto the navigation stack. Add `?presentation=sheet` and the [app's deep link handler](Examples/MusicApp/MusicApp/MusicApp.swift) presents the same [registered destination](Examples/MusicApp/MusicApp/Routes.swift) in a sheet.
 
 | Album library | Push onto the stack | Present a sheet |
 | :---: | :---: | :---: |

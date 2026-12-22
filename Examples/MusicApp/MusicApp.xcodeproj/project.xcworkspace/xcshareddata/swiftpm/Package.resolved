@@ -1,0 +1,24 @@
+{
+  "originHash" : "cd63e57322c033f4a3da64b892a950284482445ccf5e1efc4f80f67698567a1c",
+  "pins" : [
+    {
+      "identity" : "swift-forms-ui",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/gabriel/swift-forms-ui.git",
+      "state" : {
+        "revision" : "cb282855cf81f196e390f4e68c8a9c75c6ad0c8e",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "swift-settings-ui",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/gabriel/swift-settings-ui.git",
+      "state" : {
+        "revision" : "37cb1524d730b230f6c2158f4cc2307782e25004",
+        "version" : "0.1.9"
+      }
+    }
+  ],
+  "version" : 3
+}

@@ -1,6 +1,6 @@
 # MusicApp
 
-Open [MusicApp.xcodeproj](MusicApp.xcodeproj) and run the MusicApp scheme on **My Mac** (macOS 15+) or an **iPhone or iPad** (iOS 17+). The project uses the local SwiftUIRoutes package. Each window owns its navigation path and sheet selection.
+Open [MusicApp.xcodeproj](MusicApp.xcodeproj) and run the MusicApp scheme on **My Mac** (macOS 15+) or an **iPhone or iPad** (iOS 18+). The project uses the local SwiftUIRoutes package for navigation and [SettingsUI](https://github.com/gabriel/swift-settings-ui/tree/0.1.9) for grouped forms and rows. SettingsUI and its FormsUI dependency are scoped to this example. Each window owns its navigation path and sheet selection.
 
 Select an album to push it onto the library stack. Choose **Preview second album** to open a sheet with its own stack. Choose **View** on a recommendation, then **Close** to return to the preview. Choose **Close** again to dismiss it.
 

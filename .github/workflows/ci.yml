@@ -28,6 +28,7 @@ jobs:
           xcodebuild test -project Examples/MusicApp/MusicApp.xcodeproj -scheme MusicApp \
             -destination 'platform=macOS' \
             -parallel-testing-enabled NO \
+            -onlyUsePackageVersionsFromResolvedFile \
             -resultBundlePath "$RUNNER_TEMP/MusicApp.xcresult"
       - name: Save snapshots and MusicApp test results
         if: failure()
@@ -70,6 +71,7 @@ jobs:
           xcodebuild test -project Examples/MusicApp/MusicApp.xcodeproj -scheme MusicApp \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0.1' \
             -parallel-testing-enabled NO \
+            -onlyUsePackageVersionsFromResolvedFile \
             -resultBundlePath "$RUNNER_TEMP/MusicApp.xcresult"
       - name: Save test results and snapshot attachments
         if: failure()

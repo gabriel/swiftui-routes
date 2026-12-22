@@ -1,10 +1,9 @@
+import SettingsUI
 import SwiftUI
 import SwiftUIRoutes
 
 struct AlbumDetailView: View {
-    @Environment(\.routePath) private var routePath
-
-    @State var sheet: Routable?
+    @State private var sheet: Routable?
 
     let album: Album
 
@@ -13,57 +12,36 @@ struct AlbumDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(album.title)
-                        .font(.largeTitle)
-                        .fontWeight(.semibold)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("detail-\(album.id)")
-
-                    Text(album.artist)
-                        .font(.title3)
+        SettingsForm {
+            Section {
+                SettingsRow("\(album.artist)", subtitle: "Released \(String(album.year))") {
+                    Image(systemName: "music.note")
                         .foregroundStyle(.secondary)
-
-                    Text("Released \(String(album.year))")
-                        .font(.subheadline)
-                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
                 }
-
                 Text(album.description)
-                    .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text(album.title)
+                    .accessibilityIdentifier("detail-\(album.id)")
+            }
 
-                if !recommended.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("You might also like")
-                            .font(.headline)
-
-                        ForEach(recommended) { candidate in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(candidate.title)
-                                        .font(.subheadline)
-                                    Text(candidate.artist)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button("View") {
-                                    routePath.push(candidate)
-                                }
-                                .buttonStyle(.bordered)
+            if !recommended.isEmpty {
+                Section("You might also like") {
+                    ForEach(recommended) { candidate in
+                        SettingsRow("\(candidate.title)", subtitle: "\(candidate.artist)") {
+                            Text("View")
+                                .push(candidate, style: .button(.bordered))
                                 .accessibilityLabel("View \(candidate.title) by \(candidate.artist)")
                                 .accessibilityIdentifier("recommend-\(candidate.id)")
-                            }
                         }
                     }
                 }
+            }
 
+            Section {
                 CloseAlbumButton()
             }
-            .padding(24)
         }
         .navigationTitle(album.title)
         #if os(iOS)
@@ -83,7 +61,7 @@ struct AlbumDetailView: View {
 }
 
 #Preview {
-    NavigationStack {
+    RouteStack(routes: routes) {
         AlbumDetailView(album: AlbumStore.library[0])
     }
 }
