@@ -24,13 +24,16 @@ private struct RouteSheetModifier: ViewModifier {
 
         content
             .sheet(item: sheetItem, onDismiss: onDismiss) { route in
-                if stacked {
-                    RouteStack(routes: routes) {
+                Group {
+                    if stacked {
+                        RouteStack(routes: routes) {
+                            routes.view(route)
+                        }
+                    } else {
                         routes.view(route)
                     }
-                } else {
-                    routes.view(route)
                 }
+                .environment(\.routeSheet, item)
             }
     }
 }

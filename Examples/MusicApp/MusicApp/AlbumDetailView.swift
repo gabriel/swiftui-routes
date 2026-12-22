@@ -2,7 +2,6 @@ import SwiftUI
 import SwiftUIRoutes
 
 struct AlbumDetailView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.routePath) private var routePath
 
     @State var sheet: Routable?
@@ -21,12 +20,13 @@ struct AlbumDetailView: View {
                         .font(.largeTitle)
                         .fontWeight(.semibold)
                         .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("detail-\(album.id)")
 
                     Text(album.artist)
                         .font(.title3)
                         .foregroundStyle(.secondary)
 
-                    Text("Released \(album.year)")
+                    Text("Released \(String(album.year))")
                         .font(.subheadline)
                         .foregroundStyle(.tertiary)
                 }
@@ -54,24 +54,25 @@ struct AlbumDetailView: View {
                                     routePath.push(candidate)
                                 }
                                 .buttonStyle(.bordered)
+                                .accessibilityLabel("View \(candidate.title) by \(candidate.artist)")
+                                .accessibilityIdentifier("recommend-\(candidate.id)")
                             }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityLabel("\(candidate.title) by \(candidate.artist)")
                         }
                     }
                 }
 
-                Button("Close") {
-                    dismiss()
-                }
-                .buttonStyle(.borderedProminent)
+                CloseAlbumButton()
             }
             .padding(24)
         }
         .navigationTitle(album.title)
+        #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        #else
+        .frame(minWidth: 380, idealWidth: 480, minHeight: 400, idealHeight: 560)
+        #endif
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Button("Preview") {
                     sheet = album
                 }

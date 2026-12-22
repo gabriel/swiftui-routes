@@ -1,0 +1,176 @@
+#if os(iOS) || os(macOS)
+import SwiftUI
+import SwiftUIRoutes
+import Testing
+
+@MainActor
+@Suite(.serialized)
+struct NavigationTests {
+    @Test
+    func pushButtonOpensRegisteredDestinationAndPopsToRoot() async throws {
+        let routes = Routes()
+        var root: Binding<RoutePath>?
+        var detail: Binding<RoutePath>?
+        var trigger: (() -> Void)?
+        var completions = 0
+
+        routes.register(path: "/album/:id") { route in
+            Probe { path in
+                #expect(route.param("id") == "42")
+                detail = path
+            }
+        }
+
+        let stack = RouteStack(routes: routes) {
+            VStack {
+                Probe { path in root = path }
+                Text("Open").push("/album/42", style: .button(.default)) {
+                    completions += 1
+                }
+            }
+            .buttonStyle(CaptureButton { trigger = $0 })
+        }
+        try await withWindow(stack) { _ in
+            try await waitUntil { root != nil && trigger != nil }
+            let rootPath = try #require(root)
+            #expect(rootPath.wrappedValue.isEmpty)
+            trigger?()
+            try await waitUntil { detail != nil }
+            let path = try #require(detail)
+            #expect(path.wrappedValue.map(\.route) == [Route("/album/42")])
+            #expect(rootPath.wrappedValue == path.wrappedValue)
+            #expect(completions == 1)
+            path.pop()
+            #expect(rootPath.wrappedValue.isEmpty)
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func routeSheetExposesItemAndOptionalStack(stacked: Bool) async throws {
+        let routes = Routes()
+        var presented: Binding<Routable?>?
+        var sheetPath: Binding<RoutePath>?
+        var dismissals = 0
+        var selection: Binding<Routable?>?
+        routes.register(path: "/preview") { _ in
+            SheetContent { item, path in
+                presented = item
+                sheetPath = path
+            }
+        }
+
+        routes.register(path: "/next") { _ in Text("Next") }
+
+        let view = SheetHost(routes: routes, stacked: stacked, capture: { selection = $0 }) {
+            dismissals += 1
+        }
+        try await withWindow(view) { window in
+            try await waitUntil { selection != nil }
+            let item = try #require(selection)
+            item.wrappedValue = "/preview"
+            #if os(iOS)
+            // Swift package tests run without a UIWindowScene. Lay out the presented controller
+            // explicitly so SwiftUI delivers onAppear to the destination.
+            try await waitUntil { window.rootViewController?.presentedViewController != nil }
+            let modal = try #require(window.rootViewController?.presentedViewController)
+            modal.beginAppearanceTransition(true, animated: false)
+            modal.view.layoutIfNeeded()
+            modal.endAppearanceTransition()
+            #endif
+            try await waitUntil { presented != nil }
+            let binding = try #require(presented)
+            #expect(binding.wrappedValue?.route == Route("/preview"))
+            let path = try #require(sheetPath)
+            path.push("/next")
+            #expect(path.wrappedValue.map(\.route) == (stacked ? [Route("/next")] : []))
+            binding.wrappedValue = nil
+            #expect(item.wrappedValue == nil)
+            #if os(macOS)
+            // The scene-less iOS runner cannot finish UIKit dismissal transitions.
+            // MusicAppUITests verifies returning to the library in a live scene.
+            try await waitUntil { dismissals == 1 }
+            #endif
+        }
+    }
+}
+
+private struct SheetHost: View {
+    @State private var item: Routable?
+    let routes: Routes
+    let stacked: Bool
+    let capture: (Binding<Routable?>) -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        Text("Library")
+            .routeSheet(routes: routes, item: $item, stacked: stacked, onDismiss: onDismiss)
+            .onAppear { capture($item) }
+    }
+}
+
+private struct Probe: View {
+    @Environment(\.routePath) var path
+    let capture: (Binding<RoutePath>) -> Void
+
+    var body: some View {
+        Text("Probe").onAppear { capture(path) }
+    }
+}
+
+private struct SheetContent: View {
+    @Environment(\.routeSheet) var item
+    @Environment(\.routePath) var path
+    let capture: (Binding<Routable?>, Binding<RoutePath>) -> Void
+
+    var body: some View {
+        Text("Preview").onAppear { capture(item, path) }
+    }
+}
+
+/// Exercise the real SwiftUI button action without synthesizing input events.
+private struct CaptureButton: PrimitiveButtonStyle {
+    let capture: (@escaping () -> Void) -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.onAppear { capture { configuration.trigger() } }
+    }
+}
+
+@MainActor
+private func waitUntil(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+    let deadline = ContinuousClock.now + .seconds(5)
+    while !condition(), ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(20))
+    }
+    try #require(condition(), sourceLocation: sourceLocation)
+}
+
+#if os(macOS)
+private typealias TestWindow = NSWindow
+#else
+private typealias TestWindow = UIWindow
+#endif
+
+@MainActor
+private func withWindow(_ view: some View, test: (TestWindow) async throws -> Void) async throws {
+    #if os(macOS)
+    _ = NSApplication.shared
+    let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+    window.isReleasedWhenClosed = false
+    window.setContentSize(CGSize(width: 500, height: 600))
+    window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+    window.orderFront(nil)
+    defer { window.close() }
+    #else
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    window.rootViewController = UIHostingController(rootView: view)
+    window.makeKeyAndVisible()
+    window.layoutIfNeeded()
+    defer {
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+    #endif
+    try await test(window)
+}
+#endif

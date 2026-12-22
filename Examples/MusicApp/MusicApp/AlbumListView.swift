@@ -6,7 +6,7 @@ struct AlbumListView: View {
 
     private let albums = AlbumStore.library
 
-    @State var sheet: Routable?
+    @Binding var sheet: Routable?
 
     var body: some View {
         List {
@@ -19,7 +19,10 @@ struct AlbumListView: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .push(album, style: .tap)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("album-\(album.id)")
                 }
             }
 
@@ -56,12 +59,11 @@ struct AlbumListView: View {
             }
         }
         .navigationTitle("Albums")
-        .routeSheet(routes: routes, item: $sheet, stacked: true)
     }
 }
 
 #Preview {
     RouteStack(routes: routes) {
-        AlbumListView()
+        AlbumListView(sheet: .constant(nil))
     }
 }

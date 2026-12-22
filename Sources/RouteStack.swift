@@ -2,7 +2,6 @@ import SwiftUI
 
 public struct RouteStack<Content: View>: View {
     @State private var path = RoutePath()
-    @State private var sheet: Routable? = nil
 
     let routes: Routes
     let content: Content
@@ -17,7 +16,6 @@ public struct RouteStack<Content: View>: View {
             content
                 .routesDestination(routes: routes, path: $path)
         }
-        .routeSheet(routes: routes, item: $sheet)
     }
 }
 
