@@ -11,11 +11,13 @@ struct NavigationTests {
         let routes = Routes()
         var root: Binding<RoutePath>?
         var detail: Binding<RoutePath>?
+        var history: RouteHistory?
         var trigger: (() -> Void)?
         var completions = 0
 
         routes.register(path: "/album/:id") { route in
-            Probe { path in
+            Probe { path, detailHistory in
+                #expect(detailHistory === history)
                 #expect(route.param("id") == "42")
                 detail = path
             }
@@ -23,7 +25,10 @@ struct NavigationTests {
 
         let stack = RouteStack(routes: routes) {
             VStack {
-                Probe { path in root = path }
+                Probe { path, rootHistory in
+                    root = path
+                    history = rootHistory
+                }
                 Text("Open").push("/album/42", style: .button(.default)) {
                     completions += 1
                 }
@@ -42,6 +47,11 @@ struct NavigationTests {
             #expect(completions == 1)
             path.pop()
             #expect(rootPath.wrappedValue.isEmpty)
+            let stackHistory = try #require(history)
+            #expect(stackHistory.canGoForward)
+            stackHistory.goForward()
+            #expect(rootPath.wrappedValue.map(\.route) == [Route("/album/42")])
+            #expect(completions == 1)
         }
     }
 
@@ -110,10 +120,11 @@ private struct SheetHost: View {
 
 private struct Probe: View {
     @Environment(\.routePath) var path
-    let capture: (Binding<RoutePath>) -> Void
+    @Environment(RouteHistory.self) var history
+    let capture: (Binding<RoutePath>, RouteHistory) -> Void
 
     var body: some View {
-        Text("Probe").onAppear { capture(path) }
+        Text("Probe").onAppear { capture(path, history) }
     }
 }
 
