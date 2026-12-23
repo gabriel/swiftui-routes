@@ -4,7 +4,7 @@ SwiftUI Routes is a library to register routes using values or URLs and optional
 
 ## 🎵 Routes in action
 
-In [MusicApp](Examples/MusicApp), opening `myapp://album/sunrise-drive` pushes the album onto the navigation stack. Add `?presentation=sheet` and the [app's deep link handler](Examples/MusicApp/MusicApp/MusicApp.swift) presents the same [registered destination](Examples/MusicApp/MusicApp/Routes.swift) in a sheet.
+[MusicApp](Examples/MusicApp) uses [SettingsUI](https://github.com/gabriel/swift-settings-ui) for its album library and detail views on macOS 15+ and iOS 18+. Opening `myapp://album/sunrise-drive` pushes the album onto the navigation stack. Add `?presentation=sheet` and the [app's deep link handler](Examples/MusicApp/MusicApp/MusicApp.swift) presents the same [registered destination](Examples/MusicApp/MusicApp/Routes.swift) in a sheet.
 
 | Album library | Push onto the stack | Present a sheet |
 | :---: | :---: | :---: |
@@ -224,6 +224,8 @@ struct HomeView: View {
 }
 ```
 
+Inside a presented destination, `@Environment(\.routeSheet)` gives you the binding for the nearest route sheet. Set `routeSheet.wrappedValue = nil` to close the whole sheet. Use `routePath.pop()` to go back one level inside a stacked sheet. [MusicApp](Examples/MusicApp/MusicApp/MusicApp.swift) uses both so Close also works at the root of a macOS navigation stack.
+
 ## 📦 Multiple Packages
 
 Share a single `Routes` instance across packages without creating cyclical dependencies by letting each package contribute its own registrations. The app owns the `Routes` instance and passes it to package-level helpers that fill in the routes it knows about. Create a `public func register(routes: Routes)` method in each package.
@@ -313,5 +315,7 @@ xcodebuild test -scheme SwiftUIRoutes \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0' \
   -parallel-testing-enabled NO -onlyUsePackageVersionsFromResolvedFile
 ```
+
+The package tests host live SwiftUI views to exercise push, pop, and both kinds of sheet. [MusicApp UI tests](Examples/MusicApp/README.md) also exercise album selection and navigation inside a sheet in the running app.
 
 The iOS snapshot filenames include the simulator name and OS version. The local command uses an `iPhone 17` on iOS 26.0. GitHub hosts iOS 26.0.1, so the workflow temporarily links its patch-specific filenames to the same 26.0 images. Keep parallel testing off to avoid renamed simulator clones. Snapshot recording is disabled. When a comparison fails, download the macOS images or the iOS test result bundle from the workflow run to inspect the difference.

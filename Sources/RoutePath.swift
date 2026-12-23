@@ -24,6 +24,13 @@ private struct RouteSheetEnvironmentKey: EnvironmentKey {
 }
 
 public extension EnvironmentValues {
+    /// The item presented by the nearest route sheet. Set it to nil to close
+    /// the entire sheet, even from inside its navigation stack.
+    var routeSheet: Binding<Routable?> {
+        get { self[RouteSheetEnvironmentKey.self] }
+        set { self[RouteSheetEnvironmentKey.self] = newValue }
+    }
+
     var routePath: Binding<RoutePath> {
         get { self[RoutePathEnvironmentKey.self] }
         set { self[RoutePathEnvironmentKey.self] = newValue }

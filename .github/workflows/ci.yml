@@ -23,12 +23,21 @@ jobs:
         env:
           SNAPSHOT_ARTIFACTS: ${{ runner.temp }}/snapshots
         run: swift test --force-resolved-versions
-      - name: Save mismatched snapshots
+      - name: Test MusicApp navigation
+        run: |
+          xcodebuild test -project Examples/MusicApp/MusicApp.xcodeproj -scheme MusicApp \
+            -destination 'platform=macOS' \
+            -parallel-testing-enabled NO \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -resultBundlePath "$RUNNER_TEMP/MusicApp.xcresult"
+      - name: Save snapshots and MusicApp test results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macOS-snapshot-failures
-          path: ${{ runner.temp }}/snapshots
+          name: macOS-test-results
+          path: |
+            ${{ runner.temp }}/snapshots
+            ${{ runner.temp }}/MusicApp.xcresult
           if-no-files-found: ignore
           retention-days: 7
 
@@ -57,11 +66,20 @@ jobs:
             -parallel-testing-enabled NO \
             -onlyUsePackageVersionsFromResolvedFile \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult"
+      - name: Test MusicApp navigation
+        run: |
+          xcodebuild test -project Examples/MusicApp/MusicApp.xcodeproj -scheme MusicApp \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0.1' \
+            -parallel-testing-enabled NO \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -resultBundlePath "$RUNNER_TEMP/MusicApp.xcresult"
       - name: Save test results and snapshot attachments
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: iOS-test-results
-          path: ${{ runner.temp }}/Tests.xcresult
+          path: |
+            ${{ runner.temp }}/Tests.xcresult
+            ${{ runner.temp }}/MusicApp.xcresult
           if-no-files-found: ignore
           retention-days: 7

@@ -1,11 +1,9 @@
+import SettingsUI
 import SwiftUI
 import SwiftUIRoutes
 
 struct AlbumDetailView: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.routePath) private var routePath
-
-    @State var sheet: Routable?
+    @State private var sheet: Routable?
 
     let album: Album
 
@@ -14,64 +12,45 @@ struct AlbumDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(album.title)
-                        .font(.largeTitle)
-                        .fontWeight(.semibold)
-                        .accessibilityAddTraits(.isHeader)
-
-                    Text(album.artist)
-                        .font(.title3)
+        SettingsForm {
+            Section {
+                SettingsRow("\(album.artist)", subtitle: "Released \(String(album.year))") {
+                    Image(systemName: "music.note")
                         .foregroundStyle(.secondary)
-
-                    Text("Released \(album.year)")
-                        .font(.subheadline)
-                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
                 }
-
                 Text(album.description)
-                    .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text(album.title)
+                    .accessibilityIdentifier("detail-\(album.id)")
+            }
 
-                if !recommended.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("You might also like")
-                            .font(.headline)
-
-                        ForEach(recommended) { candidate in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(candidate.title)
-                                        .font(.subheadline)
-                                    Text(candidate.artist)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button("View") {
-                                    routePath.push(candidate)
-                                }
-                                .buttonStyle(.bordered)
-                            }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityLabel("\(candidate.title) by \(candidate.artist)")
+            if !recommended.isEmpty {
+                Section("You might also like") {
+                    ForEach(recommended) { candidate in
+                        SettingsRow("\(candidate.title)", subtitle: "\(candidate.artist)") {
+                            Text("View")
+                                .push(candidate, style: .button(.bordered))
+                                .accessibilityLabel("View \(candidate.title) by \(candidate.artist)")
+                                .accessibilityIdentifier("recommend-\(candidate.id)")
                         }
                     }
                 }
-
-                Button("Close") {
-                    dismiss()
-                }
-                .buttonStyle(.borderedProminent)
             }
-            .padding(24)
+
+            Section {
+                CloseAlbumButton()
+            }
         }
         .navigationTitle(album.title)
+        #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        #else
+        .frame(minWidth: 380, idealWidth: 480, minHeight: 400, idealHeight: 560)
+        #endif
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Button("Preview") {
                     sheet = album
                 }
@@ -82,7 +61,7 @@ struct AlbumDetailView: View {
 }
 
 #Preview {
-    NavigationStack {
+    RouteStack(routes: routes) {
         AlbumDetailView(album: AlbumStore.library[0])
     }
 }
