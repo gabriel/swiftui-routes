@@ -43,6 +43,7 @@ struct AlbumDetailView: View {
                 CloseAlbumButton()
             }
         }
+        .historyToolbar()
         .navigationTitle(album.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

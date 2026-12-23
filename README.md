@@ -200,6 +200,27 @@ struct HomeView: View {
 
 The `push(_:style:)` modifier wraps any view in a navigation trigger while still using the same registrations.
 
+### Back and Forward
+
+Each `RouteStack` exposes its own `RouteHistory` to the root and pushed destinations. The current `path` is the back stack. Native Back, swipe gestures and `routePath.pop()` save the removed destinations for Forward, including their original typed values. Pushing a new destination or replacing the stack with a different branch clears Forward.
+
+```swift
+struct HistoryButtons: View {
+    @Environment(RouteHistory.self) private var history
+
+    var body: some View {
+        HStack {
+            Button("Back", action: history.goBack)
+                .disabled(!history.canGoBack)
+            Button("Forward", action: history.goForward)
+                .disabled(!history.canGoForward)
+        }
+    }
+}
+```
+
+For a custom `NavigationStack`, keep `@State private var history = RouteHistory()` in the owning view. Pass `$history.path` to both `NavigationStack` and `routesDestination`, then apply `.environment(history)` to the stack. [MusicApp](Examples/MusicApp/MusicApp/MusicApp.swift) uses this approach to push incoming links. Each stacked sheet gets a separate history that ends when the sheet closes.
+
 ## 📄 Sheets
 
 **Using View helpers and Environment values are optional and might not be useful in your projects.**

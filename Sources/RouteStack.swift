@@ -1,7 +1,7 @@
 import SwiftUI
 
 public struct RouteStack<Content: View>: View {
-    @State private var path = RoutePath()
+    @State private var history = RouteHistory()
 
     let routes: Routes
     let content: Content
@@ -12,10 +12,11 @@ public struct RouteStack<Content: View>: View {
     }
 
     public var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $history.path) {
             content
-                .routesDestination(routes: routes, path: $path)
+                .routesDestination(routes: routes, path: $history.path)
         }
+        .environment(history)
     }
 }
 
