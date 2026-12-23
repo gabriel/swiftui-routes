@@ -58,8 +58,6 @@ jobs:
           for image in *-iOS-iPhone_17-26_0.*.png; do
             ln -s "$image" "${image/-26_0./-26_0_1.}"
           done
-      - name: Install the iOS 26.0.1 simulator runtime
-        run: xcodebuild -downloadPlatform iOS -buildVersion 26.0.1
       - name: Run tests on iPhone 17
         # Simulator clones change SIMULATOR_DEVICE_NAME and the snapshot filenames.
         run: |
