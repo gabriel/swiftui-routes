@@ -55,6 +55,59 @@ struct NavigationTests {
         }
     }
 
+    @Test
+    func routeStorageBelongsToEachVisitAndSurvivesRestoration() async throws {
+        let routes = Routes()
+        var root: Binding<String>?
+        // UIKit can deliver another onAppear for the previous screen during
+        // a push. Keep all the bindings instead of assuming the last one is on top.
+        var details: [Binding<String>] = []
+        routes.register(path: "/album") { _ in
+            StorageProbe { details.append($0) }
+        }
+
+        func stack(_ history: RouteHistory) -> some View {
+            RouteStack(routes: routes, history: history) {
+                StorageProbe { root = $0 }
+            }
+        }
+
+        let history = RouteHistory()
+        let album = AnyRoutable("/album")
+        try await withWindow(stack(history)) { _ in
+            try await waitUntil { root != nil }
+            root?.wrappedValue = "library"
+            history.path.push(album)
+            try await waitUntil { !details.isEmpty }
+            let first = try #require(details.first)
+            #expect(first.wrappedValue == "default")
+            first.wrappedValue = "artist"
+            details.removeAll()
+            history.path.push(album)
+            try await waitUntil { details.contains { $0.wrappedValue == "default" } }
+            let second = try #require(details.first { $0.wrappedValue == "default" })
+            second.wrappedValue = "year"
+            #expect(first.wrappedValue == "artist")
+            #expect(root?.wrappedValue == "library")
+            #expect(history.path == [album, album])
+            history.goBack()
+            #expect(history.canGoForward)
+        }
+
+        let data = try JSONEncoder().encode(history.snapshot)
+        let restored = RouteHistory(snapshot: try JSONDecoder().decode(RouteHistory.Snapshot.self, from: data))
+        details.removeAll()
+        root = nil
+        try await withWindow(stack(restored)) { _ in
+            try await waitUntil { !details.isEmpty }
+            #expect(details.first?.wrappedValue == "artist")
+            restored.goForward()
+            try await waitUntil { details.contains { $0.wrappedValue == "year" } }
+            restored.path = []
+            try await waitUntil { root?.wrappedValue == "library" }
+        }
+    }
+
     @Test(arguments: [true, false])
     func routeSheetExposesItemAndOptionalStack(stacked: Bool) async throws {
         let routes = Routes()
@@ -115,6 +168,15 @@ private struct SheetHost: View {
         Text("Library")
             .routeSheet(routes: routes, item: $item, stacked: stacked, onDismiss: onDismiss)
             .onAppear { capture($item) }
+    }
+}
+
+private struct StorageProbe: View {
+    @RouteStorage("sort") private var sort = "default"
+    let capture: (Binding<String>) -> Void
+
+    var body: some View {
+        Text(sort).onAppear { capture($sort) }
     }
 }
 

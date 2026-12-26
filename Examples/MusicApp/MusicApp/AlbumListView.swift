@@ -39,7 +39,7 @@ struct AlbumListView: View {
 
                 if let featured = albums.last {
                     Label("Deep link to \(featured.title)", systemImage: "link")
-                        .push(Route("/album/\(featured.id)"), style: .button(.default))
+                        .push(featured.route, style: .button(.default))
                 }
             }
         }

@@ -3,15 +3,28 @@ import SwiftUI
 import SwiftUIRoutes
 
 struct AlbumDetailView: View {
+    private enum SortOrder: String, Codable {
+        case album, artist, year
+    }
+
+    @RouteStorage("recommendationOrder") private var order = SortOrder.album
     @State private var sheet: Routable?
 
     let album: Album
 
     private var recommended: [Album] {
-        AlbumStore.library.filter { $0 != album }
+        let sortOrder = order
+        return AlbumStore.library.filter { $0 != album }.sorted { lhs, rhs in
+            switch sortOrder {
+            case .album: lhs.title < rhs.title
+            case .artist: lhs.artist < rhs.artist
+            case .year: lhs.year > rhs.year
+            }
+        }
     }
 
     var body: some View {
+        let recommendations = recommended
         SettingsForm {
             Section {
                 SettingsRow("\(album.artist)", subtitle: "Released \(String(album.year))") {
@@ -26,10 +39,21 @@ struct AlbumDetailView: View {
                     .accessibilityIdentifier("detail-\(album.id)")
             }
 
-            if !recommended.isEmpty {
+            if !recommendations.isEmpty {
                 Section("You might also like") {
-                    ForEach(recommended) { candidate in
-                        SettingsRow("\(candidate.title)", subtitle: "\(candidate.artist)") {
+                    SettingsRow("Sort by") {
+                        Picker("Sort recommendations", selection: $order) {
+                            Text("Album").tag(SortOrder.album)
+                            Text("Artist").tag(SortOrder.artist)
+                            Text("Year").tag(SortOrder.year)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .accessibilityIdentifier("recommendation-order")
+                    }
+
+                    ForEach(recommendations) { candidate in
+                        SettingsRow("\(candidate.title)", subtitle: "\(candidate.artist) · \(String(candidate.year))") {
                             Text("View")
                                 .push(candidate, style: .button(.bordered))
                                 .accessibilityLabel("View \(candidate.title) by \(candidate.artist)")
