@@ -43,6 +43,7 @@ struct AlbumListView: View {
                 }
             }
         }
+        .historyToolbar()
         .navigationTitle("Albums")
     }
 }

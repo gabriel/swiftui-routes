@@ -2,7 +2,9 @@
 
 Open [MusicApp.xcodeproj](MusicApp.xcodeproj) and run the MusicApp scheme on **My Mac** (macOS 15+) or an **iPhone or iPad** (iOS 18+). The project uses the local SwiftUIRoutes package for navigation and [SettingsUI](https://github.com/gabriel/swift-settings-ui/tree/0.1.9) for grouped forms and rows. SettingsUI and its FormsUI dependency are scoped to this example. Each window owns its navigation path and sheet selection.
 
-Select an album to push it onto the library stack. Choose **Preview second album** to open a sheet with its own stack. Choose **View** on a recommendation, then **Close** to return to the preview. Choose **Close** again to dismiss it.
+Select an album, then choose **View** on a recommendation. Use **Back** and **Forward** in the toolbar to revisit both albums. On Mac, you can also use **⌘[** and **⌘]**. On iOS, swipe back or hold the native Back button to jump several levels. After going back, open a different album to clear Forward.
+
+Choose **Preview second album** to open a sheet with its own stack. Choose **View** on a recommendation, then **Close** to return to the preview. Choose **Close** again to dismiss it. The library keeps its own Back and Forward history.
 
 The [deep link handler](MusicApp/MusicApp.swift) uses the same [registered album view](MusicApp/Routes.swift) for both presentations. With the app installed, try these links on macOS.
 
