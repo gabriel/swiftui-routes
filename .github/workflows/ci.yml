@@ -60,8 +60,10 @@ jobs:
           done
       - name: Wait for the iPhone 17 simulator to finish booting
         run: |
-          device=$(xcrun simctl list devices 'iOS 26.0.1' available --json |
-            jq -er 'first(.devices[][] | select(.name == "iPhone 17") | .udid) // error("iPhone 17 on iOS 26.0.1 is unavailable")')
+          device=$(xcodebuild -project Examples/MusicApp/MusicApp.xcodeproj -scheme MusicApp \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0.1' \
+            -onlyUsePackageVersionsFromResolvedFile -showBuildSettings -json |
+            jq -er '.[0].buildSettings.TARGET_DEVICE_IDENTIFIER')
           xcrun simctl bootstatus "$device" -b
           echo "SIMULATOR_ID=$device" >> "$GITHUB_ENV"
       - name: Run tests on iPhone 17
