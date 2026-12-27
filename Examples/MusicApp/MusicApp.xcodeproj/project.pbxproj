@@ -11,6 +11,7 @@
 		84A968752C7E34EE00AA1E20 /* Album.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A968752C7E34EE00AA1E10 /* Album.swift */; };
 		84A968752C7E34EE00AA1E21 /* AlbumDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A968752C7E34EE00AA1E11 /* AlbumDetailView.swift */; };
 		84A968752C7E34EE00AA1E22 /* AlbumListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A968752C7E34EE00AA1E12 /* AlbumListView.swift */; };
+		84A968752C7E34EE00AA1E26 /* AlbumForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A968752C7E34EE00AA1E17 /* AlbumForm.swift */; };
 		84A968752C7E34EE00AA1E23 /* MusicApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A968752C7E34EE00AA1E13 /* MusicApp.swift */; };
 		84A968752C7E34EE00AA1E24 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 84A968752C7E34EE00AA1E15 /* Assets.xcassets */; };
 		84A968752C7E34EE00AA1E25 /* SwiftUIRoutes in Frameworks */ = {isa = PBXBuildFile; productRef = 84A968752C7E34EE00AA1E41 /* SwiftUIRoutes */; };
@@ -33,6 +34,7 @@
 		84A968752C7E34EE00AA1E10 /* Album.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Album.swift; sourceTree = "<group>"; };
 		84A968752C7E34EE00AA1E11 /* AlbumDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumDetailView.swift; sourceTree = "<group>"; };
 		84A968752C7E34EE00AA1E12 /* AlbumListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumListView.swift; sourceTree = "<group>"; };
+		84A968752C7E34EE00AA1E17 /* AlbumForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumForm.swift; sourceTree = "<group>"; };
 		84A968752C7E34EE00AA1E13 /* MusicApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicApp.swift; sourceTree = "<group>"; };
 		84A968752C7E34EE00AA1E14 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		84A968752C7E34EE00AA1E15 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -80,6 +82,7 @@
 				84A968752C7E34EE00AA1E10 /* Album.swift */,
 				84A968752C7E34EE00AA1E11 /* AlbumDetailView.swift */,
 				84A968752C7E34EE00AA1E12 /* AlbumListView.swift */,
+				84A968752C7E34EE00AA1E17 /* AlbumForm.swift */,
 				84A968752C7E34EE00AA1E15 /* Assets.xcassets */,
 				84A968752C7E34EE00AA1E14 /* Info.plist */,
 			);
@@ -183,6 +186,7 @@
 				00F367692EA1FFDF00AD315E /* Routes.swift in Sources */,
 				84A968752C7E34EE00AA1E21 /* AlbumDetailView.swift in Sources */,
 				84A968752C7E34EE00AA1E22 /* AlbumListView.swift in Sources */,
+				84A968752C7E34EE00AA1E26 /* AlbumForm.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

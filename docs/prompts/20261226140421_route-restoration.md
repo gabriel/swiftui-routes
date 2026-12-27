@@ -10,3 +10,11 @@
 ## Delegated prompt for PR monitoring
 
 > Monitor the open PR for codex/gabriel/route-restoration in /Users/gabe/projects.next/swiftui-routes. Verify its latest SHA and both GitHub Actions jobs, including the MusicApp restart tests. For transient runner issues such as a missing iOS simulator, retry the failed job on the same commit before considering any edits. Do not change the workflow, snapshots, system permissions or the running demo. Fix actual code or test failures, commit and push any necessary fixes, and monitor every new head until both jobs pass. Do not merge. Report the final head and checks to me. This prompt is already logged.
+
+## Follow-up request
+
+> What about scroll position? Can we restore that automatically when going back and forward and across restarts? Add enough albums to the demo to test it out.
+
+## Delegated prompt for scroll restoration checks
+
+> Monitor PR #13 in gabriel/swiftui-routes for the new scroll restoration commit on codex/gabriel/route-restoration, from /Users/gabe/projects.next/swiftui-routes. Verify the current head and both GitHub Actions jobs, including the scroll and restart UI tests. Retry transient runner failures such as a missing simulator on the same commit. If an actual code or test failure occurs, fix it, commit, push, and monitor the new head until both jobs pass. Do not change workflows, snapshots, permissions or the running demo. Do not merge. Report the final head, checks and any fixes to me. This prompt is already logged.

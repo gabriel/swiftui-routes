@@ -100,10 +100,15 @@ struct AlbumUnavailableView: View {
             Text("We couldn't find an album with id \(id).")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-            CloseAlbumButton()
         }
         .padding(32)
         .historyToolbar()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                CloseAlbumButton()
+                    .labelStyle(.iconOnly)
+            }
+        }
     }
 }
 
@@ -112,14 +117,13 @@ struct CloseAlbumButton: View {
     @Environment(\.routeSheet) private var sheet
 
     var body: some View {
-        Button("Close") {
+        Button("Close", systemImage: "xmark") {
             if path.wrappedValue.isEmpty {
                 sheet.wrappedValue = nil
             } else {
                 path.pop()
             }
         }
-        .buttonStyle(.borderedProminent)
     }
 }
 
@@ -131,28 +135,53 @@ extension View {
 
 private struct HistoryToolbar: ViewModifier {
     @Environment(RouteHistory.self) private var history
+    @Environment(\.routeSheet) private var sheet
 
     func body(content: Content) -> some View {
-        content
-            #if os(macOS)
-            .navigationBarBackButtonHidden()
-            .toolbar {
-                ToolbarItemGroup(placement: .navigation) {
-                    backButton.keyboardShortcut("[")
-                    forwardButton.keyboardShortcut("]")
-                }
-            }
-            #else
-            // Keep the native Back button, its history menu and the swipe gesture.
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarLeading) {
-                    if !history.canGoBack {
-                        backButton
+        #if os(macOS)
+        if sheet.wrappedValue != nil {
+            // A macOS sheet has no window toolbar. Keep its controls in reach
+            // even when the recommendations are scrolled all the way down.
+            content
+                .navigationBarBackButtonHidden()
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    HStack {
+                        historyButtons
+                            .labelStyle(.iconOnly)
+                        Spacer()
+                        CloseAlbumButton()
+                            .labelStyle(.titleOnly)
+                            .buttonStyle(.borderedProminent)
                     }
-                    forwardButton
+                    .padding()
+                    .background(.bar)
                 }
+        } else {
+            content
+                .navigationBarBackButtonHidden()
+                .toolbar {
+                    ToolbarItemGroup(placement: .navigation) {
+                        historyButtons
+                    }
+                }
+        }
+        #else
+        // Keep the native Back button, its history menu and the swipe gesture.
+        content.toolbar {
+            ToolbarItemGroup(placement: .topBarLeading) {
+                if !history.canGoBack {
+                    backButton
+                }
+                forwardButton
             }
-            #endif
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    private var historyButtons: some View {
+        backButton.keyboardShortcut("[")
+        forwardButton.keyboardShortcut("]")
     }
 
     private var backButton: some View {

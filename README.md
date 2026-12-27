@@ -241,6 +241,23 @@ struct RecommendationOrder: View {
 
 Use distinct keys within a screen. Each push gets fresh storage. Back and Forward reuse the original storage, including at the root. Starting a new branch drops the abandoned visits and their values. Outside a history, the property behaves like local `@State`. Ordinary `@State` stays local to the view, and edits to shared data belong in your model store.
 
+### Remembering scroll position
+
+Apply `.routeScrollPosition()` to a vertical SwiftUI `ScrollView` on iOS 18+, macOS 15+, tvOS 18+, watchOS 11+ or visionOS 2+. When scrolling stops, it saves the distance from the top for that visit. Back and Forward restore it automatically. Saving the history snapshot also preserves it across restarts.
+
+```swift
+ScrollView {
+    VStack {
+        ForEach(albums) { album in
+            Text(album.title).push(album)
+        }
+    }
+}
+.routeScrollPosition()
+```
+
+Give each scroll view on the same screen a distinct storage key, such as `.routeScrollPosition("recommendations")`. The default is `"scrollPosition"`. The position is measured in points, so changes to the content, row heights or text size can change which item appears there. Use a `ScrollView` for this modifier. On iOS, `Form` and `List` use different scrolling behavior.
+
 ### Restoring after a restart
 
 Persistence is opt-in. Save `history.snapshot` when it changes so both navigation and screen edits are covered. It contains the root values, current path and Forward destinations, including route parameters and each visit’s stored values. Choose storage appropriate for that data and avoid putting secrets in routes or snapshots.

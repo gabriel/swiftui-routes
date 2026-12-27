@@ -108,6 +108,42 @@ struct NavigationTests {
         }
     }
 
+    @Test
+    func scrollViewsRestoreSeparatePositionsInOneVisit() async throws {
+        guard #available(iOS 18, *) else { return }
+
+        let history = RouteHistory()
+        let empty = history.snapshot
+        try await withWindow(RouteStack(routes: Routes(), history: history) {
+            SavedScrollPositions()
+        }) { _ in
+            try await waitUntil { history.snapshot != empty }
+        }
+
+        let saved = history.snapshot
+        let restored = RouteHistory(snapshot: saved)
+        var offsets: [String: CGFloat] = [:]
+        let stack = RouteStack(routes: Routes(), history: restored) {
+            HStack {
+                ForEach(["left", "right"], id: \.self) { key in
+                    ScrollView {
+                        Color.clear.frame(height: 2000)
+                    }
+                    .routeScrollPosition(key)
+                    .onScrollGeometryChange(for: CGFloat.self) {
+                        $0.contentOffset.y + $0.contentInsets.top
+                    } action: { _, y in
+                        offsets[key] = y
+                    }
+                }
+            }
+        }
+        try await withWindow(stack) { _ in
+            try await waitUntil { offsets == ["left": 120, "right": 450] }
+            #expect(restored.snapshot == saved)
+        }
+    }
+
     @Test(arguments: [true, false])
     func routeSheetExposesItemAndOptionalStack(stacked: Bool) async throws {
         let routes = Routes()
@@ -168,6 +204,18 @@ private struct SheetHost: View {
         Text("Library")
             .routeSheet(routes: routes, item: $item, stacked: stacked, onDismiss: onDismiss)
             .onAppear { capture($item) }
+    }
+}
+
+private struct SavedScrollPositions: View {
+    @RouteStorage("left") private var left: CGFloat = 0
+    @RouteStorage("right") private var right: CGFloat = 0
+
+    var body: some View {
+        Color.clear.onAppear {
+            left = 120
+            right = 450
+        }
     }
 }
 

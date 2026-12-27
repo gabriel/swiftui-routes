@@ -25,7 +25,7 @@ struct AlbumDetailView: View {
 
     var body: some View {
         let recommendations = recommended
-        SettingsForm {
+        AlbumForm {
             Section {
                 SettingsRow("\(album.artist)", subtitle: "Released \(String(album.year))") {
                     Image(systemName: "music.note")
@@ -62,11 +62,8 @@ struct AlbumDetailView: View {
                     }
                 }
             }
-
-            Section {
-                CloseAlbumButton()
-            }
         }
+        .routeScrollPosition()
         .historyToolbar()
         .navigationTitle(album.title)
         #if os(iOS)
@@ -75,10 +72,12 @@ struct AlbumDetailView: View {
         .frame(minWidth: 380, idealWidth: 480, minHeight: 400, idealHeight: 560)
         #endif
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button("Preview") {
                     sheet = album
                 }
+                CloseAlbumButton()
+                    .labelStyle(.iconOnly)
             }
         }
         .routeSheet(routes: routes, item: $sheet, stacked: true)

@@ -60,6 +60,97 @@ final class MusicAppUITests: XCTestCase {
         #endif
     }
 
+    private struct RowPosition {
+        let id: String
+        let y: CGFloat
+    }
+
+    private func scrollAndLocateRow(prefix: String) async throws -> RowPosition {
+        let window = app.windows.firstMatch
+        #if os(macOS)
+        let container = app.sheets.firstMatch.exists ? app.sheets.firstMatch : window
+        container.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -550)
+        #else
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        start.press(forDuration: 0.1, thenDragTo: end, withVelocity: 600, thenHoldForDuration: 0.2)
+        #endif
+        // Pick the row nearest the middle so this works with different window sizes.
+        let snapshot = try window.snapshot()
+        func rows(in node: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
+            if node.identifier.hasPrefix(prefix) {
+                return [node]
+            }
+            return node.children.flatMap { rows(in: $0) }
+        }
+        let middle = snapshot.frame.midY
+        let row = try XCTUnwrap(rows(in: snapshot).min {
+            abs($0.frame.midY - middle) < abs($1.frame.midY - middle)
+        })
+        // The scroll event can finish before the last frame of momentum.
+        let button = app.buttons[row.identifier].firstMatch
+        var y = button.frame.midY
+        let deadline = ContinuousClock.now + .seconds(5)
+        repeat {
+            try await Task.sleep(for: .milliseconds(150))
+            let next = button.frame.midY
+            if next == y {
+                break
+            }
+            y = next
+        } while ContinuousClock.now < deadline
+        XCTAssertTrue(button.isHittable)
+        return RowPosition(id: row.identifier, y: y - window.frame.minY)
+    }
+
+    private func expectPosition(_ position: RowPosition, file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.buttons[position.id].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(row.isHittable, file: file, line: line)
+        XCTAssertEqual(row.frame.midY - app.windows.firstMatch.frame.minY, position.y,
+                       accuracy: 3, position.id, file: file, line: line)
+    }
+
+    func testScrollRestoration() async throws {
+        launch()
+        XCTAssertTrue(app.buttons["album-midnight-blue"].firstMatch.waitForExistence(timeout: 5))
+        let library = try await scrollAndLocateRow(prefix: "album-")
+        let albumID = String(library.id.dropFirst("album-".count))
+        XCTAssertFalse(app.buttons["album-midnight-blue"].firstMatch.isHittable)
+        activate(app.buttons[library.id].firstMatch)
+        expectAlbum(albumID)
+        let recommendations = try await scrollAndLocateRow(prefix: "recommend-")
+        XCTAssertFalse(sortOption("Album").isHittable)
+
+        activate(back)
+        expectPosition(library)
+        activate(forward)
+        expectPosition(recommendations)
+
+        // The scroll alone must trigger a save, even without another push or pop.
+        let furtherDown = try await scrollAndLocateRow(prefix: "recommend-")
+        XCTAssertNotEqual(furtherDown.id, recommendations.id)
+        app.terminate()
+        launch()
+        expectPosition(furtherDown)
+        activate(back)
+        expectPosition(library)
+
+        // Restart at the root with the scrolled detail in Forward history.
+        app.terminate()
+        launch()
+        expectPosition(library)
+        activate(forward)
+        expectPosition(furtherDown)
+
+        // Pushing the same album again starts a new visit.
+        activate(back)
+        activate(app.buttons[library.id].firstMatch)
+        expectAlbum(albumID)
+        XCTAssertTrue(sortOption("Album").isHittable)
+        XCTAssertFalse(forward.isEnabled)
+    }
+
     func testHistoryAndSortOrderAcrossRestarts() {
         launch()
         activate(app.buttons["album-sunrise-drive"].firstMatch)
@@ -94,7 +185,7 @@ final class MusicAppUITests: XCTestCase {
         expectSort("Artist")
     }
 
-    func testPushAndPreview() {
+    func testPushAndPreview() async throws {
         launch()
         XCTAssertTrue(forward.waitForExistence(timeout: 5))
         XCTAssertFalse(forward.isEnabled)
@@ -125,9 +216,25 @@ final class MusicAppUITests: XCTestCase {
         activate(sortOption("Year"))
         activate(app.buttons["recommend-midnight-blue"].firstMatch)
         expectAlbum("midnight-blue")
+        let previewRow = try await scrollAndLocateRow(prefix: "recommend-")
+        XCTAssertFalse(sortOption("Album").isHittable)
+        XCTAssertTrue(close.isHittable)
         activate(close)
         expectAlbum("sunrise-drive")
         expectSort("Year")
+        // Both stacks expose history buttons while a sheet is presented.
+        #if os(macOS)
+        let sheet = app.sheets.firstMatch
+        let previewForward = sheet.buttons["history-forward"].firstMatch
+        let previewBack = sheet.buttons["history-back"].firstMatch
+        #else
+        let previewForward = app.navigationBars["Sunrise Drive"].buttons["history-forward"].firstMatch
+        let previewBack = app.navigationBars["Midnight Blue"].buttons.element(boundBy: 0)
+        #endif
+        activate(previewForward)
+        expectPosition(previewRow)
+        activate(previewBack)
+        expectAlbum("sunrise-drive")
         activate(close)
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         XCTAssertTrue(preview.isHittable)

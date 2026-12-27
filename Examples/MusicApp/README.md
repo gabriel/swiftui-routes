@@ -4,7 +4,7 @@ Open [MusicApp.xcodeproj](MusicApp.xcodeproj) and run the MusicApp scheme on **M
 
 Select an album, then choose **View** on a recommendation. Use **Back** and **Forward** in the toolbar to revisit both albums. On Mac, you can also use **⌘[** and **⌘]**. On iOS, swipe back or hold the native Back button to jump several levels. After going back, open a different album to clear Forward.
 
-Choose **Preview second album** to open a sheet with its own stack. Choose **View** on a recommendation, then **Close** to return to the preview. Choose **Close** again to dismiss it. The library keeps its own Back and Forward history.
+Choose **Preview second album** to open a sheet with its own stack. Choose **View** on a recommendation, then **Close** to return to the preview. Choose **Close** again to dismiss it. On Mac the sheet has its own Back, Forward and Close buttons along the bottom. The library keeps its own history and scroll positions.
 
 ## Try a restart
 
@@ -13,7 +13,16 @@ Choose **Preview second album** to open a sheet with its own stack. Choose **Vie
 3. Quit MusicApp and relaunch it. Sunrise Drive should reopen with **Artist** selected.
 4. Go Forward. Golden Hour should reopen with **Year** selected. Go Back and choose a different recommendation to replace that forward entry.
 
-[AlbumDetailView](MusicApp/AlbumDetailView.swift) uses `@RouteStorage` to remember a choice per visit. [MusicApp](MusicApp/MusicApp.swift) saves the library history when a route or sort order changes and looks up albums by ID on restore. Each window uses its own scene storage. If the system starts a fresh session, the first window resumes the last saved library from user defaults. Additional new windows start at Albums. Preview sheets are temporary and never overwrite the library history.
+## Try scroll restoration
+
+1. Scroll partway through the 40 albums and open one near the middle of the window.
+2. Scroll down its recommendations. Notice which row is at the top, then use **Back** to return to the same spot in the library.
+3. Quit and relaunch at the library. The list should still be scrolled. Use **Forward** to return to the same recommendations.
+4. Scroll farther, let the list settle and restart again. The album should reopen at the new position.
+
+[AlbumListView](MusicApp/AlbumListView.swift) and [AlbumDetailView](MusicApp/AlbumDetailView.swift) each use `.routeScrollPosition()`. The detail view also uses `@RouteStorage` for its sort order. [MusicApp](MusicApp/MusicApp.swift) saves the history when navigation, the sort order or a scroll position changes and looks up albums by ID on restore.
+
+Each window uses its own scene storage. If the system starts a fresh session, the first window resumes the last saved library from user defaults. Additional new windows start at Albums. Preview sheets are temporary and never overwrite the library history.
 
 ## Deep links
 
