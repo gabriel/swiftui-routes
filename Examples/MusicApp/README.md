@@ -37,11 +37,18 @@ For the iOS simulator, replace `open -b com.example.MusicApp` with `xcrun simctl
 
 ## UI tests
 
-Choose **Product → Test** in Xcode or run the following from this directory. Adjust the simulator name and OS to match your installation. macOS may request authorization for Xcode UI automation.
+To keep your desktop free, run the iOS tests in a simulator and use [GitHub Actions](../../.github/workflows/ci.yml) for the native Mac UI tests. Both jobs run on pull requests. The tests use separate saved histories and relaunch MusicApp to verify restoration.
+
+Run this from the MusicApp directory, substituting an available simulator from `xcrun simctl list devices available`.
+
+```sh
+xcodebuild test -project MusicApp.xcodeproj -scheme MusicApp \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' -parallel-testing-enabled NO
+```
+
+Local macOS UI tests take control of the active desktop, including mouse and keyboard input. To run them in a dedicated Mac session, use the following command.
 
 ```sh
 xcodebuild test -project MusicApp.xcodeproj -scheme MusicApp \
   -destination 'platform=macOS' -parallel-testing-enabled NO
-xcodebuild test -project MusicApp.xcodeproj -scheme MusicApp \
-  -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0' -parallel-testing-enabled NO
 ```
