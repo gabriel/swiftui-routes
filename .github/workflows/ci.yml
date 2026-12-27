@@ -58,18 +58,25 @@ jobs:
           for image in *-iOS-iPhone_17-26_0.*.png; do
             ln -s "$image" "${image/-26_0./-26_0_1.}"
           done
+      - name: Wait for the iPhone 17 simulator to finish booting
+        run: |
+          device=$(xcrun simctl list devices 'iOS 26.0.1' available --json |
+            jq -er 'first(.devices[][] | select(.name == "iPhone 17") | .udid) // error("iPhone 17 on iOS 26.0.1 is unavailable")')
+          xcrun simctl bootstatus "$device" -b
+          echo "SIMULATOR_ID=$device" >> "$GITHUB_ENV"
       - name: Run tests on iPhone 17
         # Simulator clones change SIMULATOR_DEVICE_NAME and the snapshot filenames.
         run: |
           xcodebuild test -scheme SwiftUIRoutes \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0.1' \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 \
             -onlyUsePackageVersionsFromResolvedFile \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult"
       - name: Test MusicApp navigation
         run: |
           xcodebuild test -project Examples/MusicApp/MusicApp.xcodeproj -scheme MusicApp \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.0.1' \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -parallel-testing-enabled NO \
             -onlyUsePackageVersionsFromResolvedFile \
             -resultBundlePath "$RUNNER_TEMP/MusicApp.xcresult"

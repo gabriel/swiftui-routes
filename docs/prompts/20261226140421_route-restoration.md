@@ -26,3 +26,7 @@
 ## Delegated prompt for the updated PR
 
 > Please monitor the updated head of PR #13 in gabriel/swiftui-routes after the background testing documentation commit. Verify both GitHub Actions jobs for that head, retry transient runner failures and fix, commit and push any actual test or code failures. Keep all native Mac UI automation on GitHub Actions. Do not interact with the local desktop, start apps locally, or change workflows, snapshots or permissions. Do not merge. Report the final head and conclusions. This prompt is already logged.
+
+## Delegated prompt for iOS runner checks
+
+> Monitor the newest PR #13 head in gabriel/swiftui-routes after the iOS simulator boot and test timeout changes. Check the latest Mac and iOS jobs, including the package navigation and MusicApp scroll tests. Ignore superseded runs. Keep native automation on GitHub Actions and do not interact with the local desktop, launch apps, weaken tests, change fixtures or merge. Retry a missing simulator once on the same head. If a test hangs again, report its last output and available diagnostics to me before editing. Fix and push any clear code failures and monitor any updated head. This prompt is already logged.
