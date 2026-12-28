@@ -42,3 +42,11 @@
 ## Delegated prompt for item-relative scroll restoration checks
 
 > Monitor PR #13 in gabriel/swiftui-routes for the item-relative scroll restoration commit on codex/gabriel/route-restoration in /Users/gabe/projects.next/swiftui-routes. Verify the latest head and both GitHub Actions jobs, including the package and MusicApp tests. Retry transient runner failures on the same commit. If a real code or test failure occurs, diagnose it, fix it, commit and push the fix, then monitor each new head until both jobs pass. Keep all native Mac UI automation on GitHub Actions. Do not control the local desktop, launch apps locally, change workflows, weaken tests, update snapshots or merge. Report the final SHA, checks and any fixes. This prompt is logged.
+
+## Follow-up for the iOS restart failure
+
+> I obtained the failing XCResult. Its accessibility hierarchy shows Sunrise Drive with Artist selected and Forward enabled, the exact pre-Forward state. The runner took eleven seconds to terminate. I’ll handle the app persistence fix and regression test here. Please continue monitoring the current rerun, avoid changes to the project, and report the result.
+
+## Delegated prompt for the updated restart handling
+
+> Monitor the latest head of PR #13 in gabriel/swiftui-routes after the MusicApp window revision and atomic save fix on codex/gabriel/route-restoration in /Users/gabe/projects.next/swiftui-routes. Ignore superseded runs. Verify the macOS and iOS package and app tests on GitHub Actions, including both LibrarySessionTests and all scroll and restart tests. Investigate any failure, retry transient runner failures on the same commit, and fix, commit and push real failures, monitoring every updated head until both jobs pass. Do not use the desktop, launch apps locally, change workflows or snapshots, weaken tests, or merge. Report the final SHA, checks and any fixes. This prompt is logged.

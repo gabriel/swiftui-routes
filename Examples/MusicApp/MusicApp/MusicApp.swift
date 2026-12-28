@@ -15,23 +15,7 @@ struct MusicApp: App {
     }
 }
 
-@MainActor
-private final class LibrarySession {
-    static let key = "libraryHistory.v1" + (ProcessInfo.processInfo.environment["MUSICAPP_TEST_SESSION"] ?? "")
-
-    /// SceneStorage may be absent after quitting the app. Only the first window
-    /// should resume the last library in that case. New windows start at Albums.
-    private var launchData = UserDefaults.standard.data(forKey: key)
-
-    func restore(_ sceneData: Data?) -> RouteHistory {
-        defer { launchData = nil }
-        guard let data = sceneData ?? launchData,
-              let snapshot = try? JSONDecoder().decode(RouteHistory.Snapshot.self, from: data)
-        else { return RouteHistory() }
-
-        return RouteHistory(snapshot: snapshot) { album(for: $0) }
-    }
-
+private extension LibrarySession {
     func album(for route: Route) -> Album? {
         guard case let .path(_, match) = routes.resolver.resolve(route),
               let id = match.param("id") else { return nil }
@@ -43,6 +27,7 @@ private struct LibraryView: View {
     let session: LibrarySession
     @SceneStorage(LibrarySession.key) private var sceneData: Data?
     @State private var didRestore = false
+    @State private var record: LibrarySession.Record?
     @State private var history = RouteHistory()
     @State private var sheet: Routable?
 
@@ -56,9 +41,10 @@ private struct LibraryView: View {
         .routeSheet(routes: routes, item: $sheet, stacked: true)
         .onAppear(perform: restoreIfNeeded)
         .onChange(of: history.snapshot) { _, snapshot in
-            guard let data = try? JSONEncoder().encode(snapshot) else { return }
-            sceneData = data
-            UserDefaults.standard.set(data, forKey: LibrarySession.key)
+            guard snapshot != record?.snapshot else { return }
+            let next = LibrarySession.Record(snapshot, after: record)
+            sceneData = session.save(next)
+            record = next
         }
         .onOpenURL(perform: handleDeepLink(_:))
     }
@@ -66,7 +52,10 @@ private struct LibraryView: View {
     private func restoreIfNeeded() {
         guard !didRestore else { return }
         didRestore = true
-        history = session.restore(sceneData)
+        guard let saved = session.restore(sceneData) else { return }
+        record = saved
+        sceneData = try? JSONEncoder().encode(saved)
+        history = RouteHistory(snapshot: saved.snapshot) { session.album(for: $0) }
     }
 
     private func handleDeepLink(_ url: URL) {

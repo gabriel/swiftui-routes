@@ -22,7 +22,7 @@ Choose **Preview second album** to open a sheet with its own stack. Choose **Vie
 
 [AlbumListView](MusicApp/AlbumListView.swift) and [AlbumDetailView](MusicApp/AlbumDetailView.swift) each use `.routeScrollPosition()` and mark their rows with `.routeScrollTarget(id:)`. Each visit remembers the first visible album by ID and falls back to the saved distance from the top if that album disappears. The detail view also uses `@RouteStorage` for its sort order. [MusicApp](MusicApp/MusicApp.swift) saves the history when navigation, the sort order or a scroll position changes.
 
-Each window uses its own scene storage. If the system starts a fresh session, the first window resumes the last saved library from user defaults. Additional new windows start at Albums. Preview sheets are temporary and never overwrite the library history.
+Each window uses its own scene storage. [LibrarySession](MusicApp/LibrarySession.swift) also writes the last edited library to Application Support atomically. If the system restores an older copy of that same window, the newer revision wins. On a fresh launch the first window resumes the last library. Additional new windows start at Albums. Preview sheets are temporary and never overwrite library history.
 
 ## Deep links
 

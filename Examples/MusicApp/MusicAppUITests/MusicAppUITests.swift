@@ -1,3 +1,4 @@
+import SwiftUIRoutes
 import XCTest
 
 @MainActor
@@ -276,5 +277,53 @@ final class MusicAppUITests: XCTestCase {
         expectSort("Album")
         activate(forward)
         expectAlbum("midnight-blue")
+    }
+}
+
+@MainActor
+final class LibrarySessionTests: XCTestCase {
+    func testReadsOlderSnapshotsFromSceneStorageAndUserDefaults() throws {
+        let history = RouteHistory()
+        history.path.push("/album/sunrise-drive")
+        let data = try JSONEncoder().encode(history.snapshot)
+        let key = UUID().uuidString
+        UserDefaults.standard.set(data, forKey: key)
+        defer { UserDefaults.standard.removeObject(forKey: key) }
+
+        let session = LibrarySession(directory: .temporaryDirectory, key: key)
+        XCTAssertEqual(session.restore(nil)?.snapshot, history.snapshot)
+        XCTAssertEqual(session.restore(data)?.snapshot, history.snapshot)
+    }
+
+    func testRestoresTheNewestCopyOnlyForTheMatchingWindow() throws {
+        let directory = URL.temporaryDirectory.appending(component: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let key = UUID().uuidString
+        let session = LibrarySession(directory: directory, key: key)
+        let history = RouteHistory()
+        history.path.push("/album/sunrise-drive")
+        history.path.push("/album/golden-hour")
+        history.goBack()
+        let previous = LibrarySession.Record(history.snapshot)
+        let staleScene = try XCTUnwrap(session.save(previous))
+        let otherWindow = LibrarySession.Record(RouteHistory().snapshot)
+        let otherScene = try XCTUnwrap(session.save(otherWindow))
+        history.goForward()
+        let latest = LibrarySession.Record(history.snapshot, after: previous)
+        _ = try XCTUnwrap(session.save(latest))
+
+        let relaunched = LibrarySession(directory: directory, key: key)
+        XCTAssertEqual(relaunched.restore(otherScene)?.snapshot, otherWindow.snapshot)
+        XCTAssertEqual(relaunched.restore(staleScene)?.snapshot, latest.snapshot)
+        XCTAssertNil(relaunched.restore(nil))
+
+        let coldLaunch = LibrarySession(directory: directory, key: key)
+        XCTAssertEqual(coldLaunch.restore(nil)?.snapshot, latest.snapshot)
+        XCTAssertNil(coldLaunch.restore(nil))
+
+        history.goBack()
+        let newerScene = LibrarySession.Record(history.snapshot, after: latest)
+        let data = try JSONEncoder().encode(newerScene)
+        XCTAssertEqual(relaunched.restore(data)?.snapshot, newerScene.snapshot)
     }
 }
