@@ -14,8 +14,10 @@ struct LibraryBrowser<Detail: View>: View {
     var body: some View {
         ScrollViewReader { reader in
             browser
-                .onChange(of: history.libraryRoute, initial: true) { _, route in
-                    reader.scrollTo(route)
+                .task(id: history.libraryRoute) {
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    reader.scrollTo(history.libraryRoute)
                 }
         }
     }

@@ -9,12 +9,18 @@ final class MusicAppUITests: XCTestCase {
     private func launch() {
         continueAfterFailure = false
         app.launchEnvironment["MUSICAPP_TEST_SESSION"] = session
+        #if os(macOS)
+        // Tests persist navigation themselves; ignore unrelated windows restored by macOS.
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES"]
+        #endif
         app.launch()
         #if os(macOS)
         // macOS can restore a previous session with no open windows.
         if !app.windows.firstMatch.waitForExistence(timeout: 3) {
             app.typeKey("n", modifierFlags: .command)
         }
+        app.activate()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
         #endif
     }
 
