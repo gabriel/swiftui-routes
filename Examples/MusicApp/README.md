@@ -1,6 +1,14 @@
 # MusicApp
 
-Open [MusicApp.xcodeproj](MusicApp.xcodeproj) and run the MusicApp scheme on **My Mac** (macOS 15+) or an **iPhone or iPad** (iOS 18+). The project uses the local SwiftUIRoutes package for navigation and [SettingsUI](https://github.com/gabriel/swift-settings-ui/tree/0.1.9) for grouped forms and rows. SettingsUI and its FormsUI dependency are scoped to this example. Each window owns its navigation path and sheet selection.
+Open [MusicApp.xcodeproj](MusicApp.xcodeproj) and run the MusicApp scheme on **My Mac** (macOS 15+) or an **iPhone or iPad** (iOS 18+). The project uses the local SwiftUIRoutes package for navigation and [SettingsUI](https://github.com/gabriel/swift-settings-ui/tree/0.1.9) for the Mac sidebar and grouped forms. SettingsUI and its FormsUI dependency are scoped to this example. Each window owns its navigation path and sheet selection.
+
+## Browse the library
+
+Use the sidebar to browse **Albums**, **Artists** or **Release Years**, or search for an album by title, artist or year. On iPhone, go Back from Albums to open the sidebar. Try searching for **Yellow Arch** to jump to **Zenith**, the last album in the library.
+
+<img src="../../docs/media/music-sidebar.png" width="420" alt="MusicApp on iPad with Artists selected in the sidebar, Back and Forward available, and a search field in the toolbar">
+
+The [sidebar](MusicApp/LibrarySidebar.swift) highlights the current route. A sidebar choice, a recommendation and a deep link all use the same window history. Selecting the current destination again keeps the existing visit, including its scroll position and Forward history.
 
 Select an album, then choose **View** on a recommendation. Use **Back** and **Forward** in the toolbar to revisit both albums. On Mac, you can also use **⌘[** and **⌘]**. On iOS, swipe back or hold the native Back button to jump several levels. After going back, open a different album to clear Forward.
 
@@ -26,9 +34,11 @@ Each window uses its own scene storage. [LibrarySession](MusicApp/LibrarySession
 
 ## Deep links
 
-The [deep link handler](MusicApp/MusicApp.swift) uses the same [registered album view](MusicApp/Routes.swift) for both presentations. With the app installed, try these links on macOS.
+The [deep link handler](MusicApp/MusicApp.swift) uses the same [registered routes](MusicApp/Routes.swift) as the sidebar. With the app installed, try these links on macOS.
 
 ```sh
+open -b com.example.MusicApp 'myapp://library/artists'
+open -b com.example.MusicApp 'myapp://library/years'
 open -b com.example.MusicApp 'myapp://album/sunrise-drive'
 open -b com.example.MusicApp 'myapp://album/sunrise-drive?presentation=sheet'
 ```
@@ -37,7 +47,7 @@ For the iOS simulator, replace `open -b com.example.MusicApp` with `xcrun simctl
 
 ## UI tests
 
-To keep your desktop free, run the iOS tests in a simulator and use [GitHub Actions](../../.github/workflows/ci.yml) for the native Mac UI tests. Both jobs run on pull requests. The tests use separate saved histories and relaunch MusicApp to verify restoration.
+To keep your desktop free, run the iOS tests in a simulator and use [GitHub Actions](../../.github/workflows/ci.yml) for the native Mac UI tests. Both jobs run on pull requests. The tests use separate saved histories and relaunch MusicApp to verify sidebar navigation, search, sort order and scroll restoration.
 
 Run this from the MusicApp directory, substituting an available simulator from `xcrun simctl list devices available`.
 
