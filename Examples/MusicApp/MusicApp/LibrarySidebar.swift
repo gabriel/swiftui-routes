@@ -15,7 +15,11 @@ struct LibraryBrowser<Detail: View>: View {
         ScrollViewReader { reader in
             browser
                 .task(id: history.libraryRoute) {
-                    await Task.yield()
+                    // On a cold launch the search field changes the list's insets
+                    // during layout. Wait for that main queue pass before scrolling.
+                    await withCheckedContinuation { continuation in
+                        DispatchQueue.main.async { continuation.resume() }
+                    }
                     guard !Task.isCancelled else { return }
                     reader.scrollTo(history.libraryRoute)
                 }

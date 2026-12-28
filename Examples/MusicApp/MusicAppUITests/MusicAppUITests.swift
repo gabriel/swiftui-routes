@@ -10,7 +10,7 @@ final class MusicAppUITests: XCTestCase {
         continueAfterFailure = false
         app.launchEnvironment["MUSICAPP_TEST_SESSION"] = session
         #if os(macOS)
-        // Tests persist navigation themselves; ignore unrelated windows restored by macOS.
+        // Each test restores its own history. Ignore windows from unrelated runs.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES"]
         #endif
         app.launch()
