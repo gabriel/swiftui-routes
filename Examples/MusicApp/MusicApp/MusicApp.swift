@@ -3,9 +3,11 @@ import SwiftUIRoutes
 
 @main
 struct MusicApp: App {
+    private let session = LibrarySession()
+
     var body: some Scene {
         WindowGroup {
-            LibraryView()
+            LibraryView(session: session)
         }
         #if os(macOS)
         .defaultSize(width: 600, height: 680)
@@ -13,24 +15,51 @@ struct MusicApp: App {
     }
 }
 
+private extension LibrarySession {
+    func album(for route: Route) -> Album? {
+        guard case let .path(_, match) = routes.resolver.resolve(route),
+              let id = match.param("id") else { return nil }
+        return AlbumStore.album(id: id)
+    }
+}
+
 private struct LibraryView: View {
+    let session: LibrarySession
+    @SceneStorage(LibrarySession.key) private var sceneData: Data?
+    @State private var didRestore = false
+    @State private var record: LibrarySession.Record?
     @State private var history = RouteHistory()
     @State private var sheet: Routable?
 
     var body: some View {
-        NavigationStack(path: $history.path) {
+        RouteStack(routes: routes, history: history) {
             AlbumListView(sheet: $sheet)
-                .routesDestination(routes: routes, path: $history.path)
         }
-        .environment(history)
         #if os(macOS)
         .frame(minWidth: 400, minHeight: 420)
         #endif
         .routeSheet(routes: routes, item: $sheet, stacked: true)
+        .onAppear(perform: restoreIfNeeded)
+        .onChange(of: history.snapshot) { _, snapshot in
+            guard snapshot != record?.snapshot else { return }
+            let next = LibrarySession.Record(snapshot, after: record)
+            sceneData = session.save(next)
+            record = next
+        }
         .onOpenURL(perform: handleDeepLink(_:))
     }
 
+    private func restoreIfNeeded() {
+        guard !didRestore else { return }
+        didRestore = true
+        guard let saved = session.restore(sceneData) else { return }
+        record = saved
+        sceneData = try? JSONEncoder().encode(saved)
+        history = RouteHistory(snapshot: saved.snapshot) { session.album(for: $0) }
+    }
+
     private func handleDeepLink(_ url: URL) {
+        restoreIfNeeded()
         let route = Route(url: url)
 
         if route.param("presentation") == "sheet" {
@@ -39,8 +68,10 @@ private struct LibraryView: View {
         }
 
         sheet = nil
-        if history.path.last?.route != route {
-            history.path.push(route)
+        // Treat a link to the album already on screen as the same visit.
+        let destination = session.album(for: route)?.route ?? route
+        if history.path.last?.route != destination {
+            history.path.push(destination)
         }
     }
 }
@@ -58,10 +89,15 @@ struct AlbumUnavailableView: View {
             Text("We couldn't find an album with id \(id).")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-            CloseAlbumButton()
         }
         .padding(32)
         .historyToolbar()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                CloseAlbumButton()
+                    .labelStyle(.iconOnly)
+            }
+        }
     }
 }
 
@@ -70,14 +106,13 @@ struct CloseAlbumButton: View {
     @Environment(\.routeSheet) private var sheet
 
     var body: some View {
-        Button("Close") {
+        Button("Close", systemImage: "xmark") {
             if path.wrappedValue.isEmpty {
                 sheet.wrappedValue = nil
             } else {
                 path.pop()
             }
         }
-        .buttonStyle(.borderedProminent)
     }
 }
 
@@ -89,28 +124,53 @@ extension View {
 
 private struct HistoryToolbar: ViewModifier {
     @Environment(RouteHistory.self) private var history
+    @Environment(\.routeSheet) private var sheet
 
     func body(content: Content) -> some View {
-        content
-            #if os(macOS)
-            .navigationBarBackButtonHidden()
-            .toolbar {
-                ToolbarItemGroup(placement: .navigation) {
-                    backButton.keyboardShortcut("[")
-                    forwardButton.keyboardShortcut("]")
-                }
-            }
-            #else
-            // Keep the native Back button, its history menu and the swipe gesture.
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarLeading) {
-                    if !history.canGoBack {
-                        backButton
+        #if os(macOS)
+        if sheet.wrappedValue != nil {
+            // A macOS sheet has no window toolbar. Keep its controls in reach
+            // even when the recommendations are scrolled all the way down.
+            content
+                .navigationBarBackButtonHidden()
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    HStack {
+                        historyButtons
+                            .labelStyle(.iconOnly)
+                        Spacer()
+                        CloseAlbumButton()
+                            .labelStyle(.titleOnly)
+                            .buttonStyle(.borderedProminent)
                     }
-                    forwardButton
+                    .padding()
+                    .background(.bar)
                 }
+        } else {
+            content
+                .navigationBarBackButtonHidden()
+                .toolbar {
+                    ToolbarItemGroup(placement: .navigation) {
+                        historyButtons
+                    }
+                }
+        }
+        #else
+        // Keep the native Back button, its history menu and the swipe gesture.
+        content.toolbar {
+            ToolbarItemGroup(placement: .topBarLeading) {
+                if !history.canGoBack {
+                    backButton
+                }
+                forwardButton
             }
-            #endif
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    private var historyButtons: some View {
+        backButton.keyboardShortcut("[")
+        forwardButton.keyboardShortcut("]")
     }
 
     private var backButton: some View {

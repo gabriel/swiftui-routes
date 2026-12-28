@@ -219,7 +219,90 @@ struct HistoryButtons: View {
 }
 ```
 
-For a custom `NavigationStack`, keep `@State private var history = RouteHistory()` in the owning view. Pass `$history.path` to both `NavigationStack` and `routesDestination`, then apply `.environment(history)` to the stack. [MusicApp](Examples/MusicApp/MusicApp/MusicApp.swift) uses this approach to push incoming links. Each stacked sheet gets a separate history that ends when the sheet closes.
+To own the history, pass it to `RouteStack(routes: routes, history: history)`. For a custom `NavigationStack`, pass `$history.path` to both `NavigationStack` and `routesDestination`, then apply `.environment(history)` to the stack. Each stacked sheet gets a separate history that ends when the sheet closes.
+
+### Remembering screen state
+
+Keep the information needed to open a destination in its `Route`, such as an album ID or a tab named in a deep link. Use `@RouteStorage` for small, JSON-encodable choices that belong to one visit. Two visits to the same album can have different sort orders without changing the route, its hash or the URL.
+
+```swift
+struct RecommendationOrder: View {
+    @RouteStorage("sortOrder") private var order = "album"
+
+    var body: some View {
+        Picker("Sort by", selection: $order) {
+            Text("Album").tag("album")
+            Text("Artist").tag("artist")
+            Text("Year").tag("year")
+        }
+    }
+}
+```
+
+Use distinct keys within a screen. Each push gets fresh storage. Back and Forward reuse the original storage, including at the root. Starting a new branch drops the abandoned visits and their values. Outside a history, the property behaves like local `@State`. Ordinary `@State` stays local to the view, and edits to shared data belong in your model store.
+
+### Remembering scroll position
+
+Apply `.routeScrollPosition()` to a vertical SwiftUI `ScrollView` and mark each row with `.routeScrollTarget(id:)`. Use a stable string ID that is unique in that scroll view and survives relaunches. A model ID works even when the row moves to a different index.
+
+```swift
+ScrollView {
+    VStack {
+        ForEach(albums) { album in
+            Text(album.title)
+                .push(album)
+                .routeScrollTarget(id: album.id)
+        }
+    }
+}
+.routeScrollPosition()
+```
+
+When scrolling stops, the visit remembers the first visible marked row and how much of it is above the top edge. If a quarter of an album row is clipped, Back and Forward restore it a quarter of the way through, even after other albums move or the text grows. Saving the history snapshot preserves this across restarts. A gap above the row keeps its size in points.
+
+The saved distance from the top is a fallback for missing items, unmarked content and older snapshots. Give each scroll view on the same screen a distinct storage key, such as `.routeScrollPosition("recommendations")`. The default is `"scrollPosition"`.
+
+In a `LazyVStack`, apply `.routeScrollTarget(id:)` last on each direct child. This lets SwiftUI locate a saved row outside the initial layout. The modifier retries the lookup as more content loads.
+
+These modifiers require iOS 18+, macOS 15+, tvOS 18+, watchOS 11+ or visionOS 2+. Use a `ScrollView`. On iOS, `Form` and `List` use different scrolling behavior.
+
+### Restoring after a restart
+
+Persistence is opt-in. Save `history.snapshot` when it changes so both navigation and screen edits are covered. It contains the root values, current path and Forward destinations, including route parameters and each visit’s stored values. Choose storage appropriate for that data and avoid putting secrets in routes or snapshots.
+
+```swift
+struct LibraryWindow: View {
+    @State private var history: RouteHistory
+
+    init(saved: Data?) {
+        let snapshot = saved.flatMap { try? JSONDecoder().decode(RouteHistory.Snapshot.self, from: $0) }
+        _history = State(initialValue: snapshot.map { RouteHistory(snapshot: $0) } ?? RouteHistory())
+    }
+
+    var body: some View {
+        RouteStack(routes: routes, history: history) {
+            HomeView()
+        }
+        .onChange(of: history.snapshot) { _, snapshot in
+            if let data = try? JSONEncoder().encode(snapshot) {
+                UserDefaults.standard.set(data, forKey: "library.v1")
+            }
+        }
+    }
+}
+```
+
+For this single-window example, pass `UserDefaults.standard.data(forKey: "library.v1")` as `saved`. Restoring uses the saved `Route` values by default, so register matching paths. Live model objects aren't serialized. For typed destinations, supply a resolver to rebuild each value from current data. This example also uses the registered `/album/:id` pattern to extract the ID. Returning `nil` stops at the last reachable destination and drops everything after it.
+
+```swift
+let history = RouteHistory(snapshot: snapshot) { route in
+    guard case let .path(_, match) = routes.resolver.resolve(route),
+          let id = match.param("id") else { return nil }
+    return AlbumStore.album(id: id)
+}
+```
+
+[MusicApp](Examples/MusicApp/MusicApp/MusicApp.swift) shows how to keep windows independent, restore a library after quitting and handle a deep link on launch.
 
 ## 📄 Sheets
 
@@ -337,6 +420,6 @@ xcodebuild test -scheme SwiftUIRoutes \
   -parallel-testing-enabled NO -onlyUsePackageVersionsFromResolvedFile
 ```
 
-The package tests host live SwiftUI views to exercise push, pop, and both kinds of sheet. [MusicApp UI tests](Examples/MusicApp/README.md) also exercise album selection and navigation inside a sheet in the running app.
+The package tests host live SwiftUI views to exercise push, pop, and both kinds of sheet. [MusicApp UI tests](Examples/MusicApp/README.md) also exercise album selection, independent sheet navigation and restoration across process restarts.
 
 The iOS snapshot filenames include the simulator name and OS version. The local command uses an `iPhone 17` on iOS 26.0. GitHub hosts iOS 26.0.1, so the workflow temporarily links its patch-specific filenames to the same 26.0 images. Keep parallel testing off to avoid renamed simulator clones. Snapshot recording is disabled. When a comparison fails, download the macOS images or the iOS test result bundle from the workflow run to inspect the difference.

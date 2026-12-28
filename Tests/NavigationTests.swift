@@ -1,6 +1,6 @@
 #if os(iOS) || os(macOS)
 import SwiftUI
-import SwiftUIRoutes
+@testable import SwiftUIRoutes
 import Testing
 
 @MainActor
@@ -52,6 +52,153 @@ struct NavigationTests {
             stackHistory.goForward()
             #expect(rootPath.wrappedValue.map(\.route) == [Route("/album/42")])
             #expect(completions == 1)
+        }
+    }
+
+    @Test
+    func routeStorageBelongsToEachVisitAndSurvivesRestoration() async throws {
+        let routes = Routes()
+        var root: Binding<String>?
+        // UIKit can deliver another onAppear for the previous screen during
+        // a push. Keep all the bindings instead of assuming the last one is on top.
+        var details: [Binding<String>] = []
+        routes.register(path: "/album") { _ in
+            StorageProbe { details.append($0) }
+        }
+
+        func stack(_ history: RouteHistory) -> some View {
+            RouteStack(routes: routes, history: history) {
+                StorageProbe { root = $0 }
+            }
+        }
+
+        let history = RouteHistory()
+        let album = AnyRoutable("/album")
+        try await withWindow(stack(history)) { _ in
+            try await waitUntil { root != nil }
+            root?.wrappedValue = "library"
+            history.path.push(album)
+            try await waitUntil { !details.isEmpty }
+            let first = try #require(details.first)
+            #expect(first.wrappedValue == "default")
+            first.wrappedValue = "artist"
+            details.removeAll()
+            history.path.push(album)
+            try await waitUntil { details.contains { $0.wrappedValue == "default" } }
+            let second = try #require(details.first { $0.wrappedValue == "default" })
+            second.wrappedValue = "year"
+            #expect(first.wrappedValue == "artist")
+            #expect(root?.wrappedValue == "library")
+            #expect(history.path == [album, album])
+            history.goBack()
+            #expect(history.canGoForward)
+        }
+
+        let data = try JSONEncoder().encode(history.snapshot)
+        let restored = RouteHistory(snapshot: try JSONDecoder().decode(RouteHistory.Snapshot.self, from: data))
+        details.removeAll()
+        root = nil
+        try await withWindow(stack(restored)) { _ in
+            try await waitUntil { !details.isEmpty }
+            #expect(details.first?.wrappedValue == "artist")
+            restored.goForward()
+            try await waitUntil { details.contains { $0.wrappedValue == "year" } }
+            restored.path = []
+            try await waitUntil { root?.wrappedValue == "library" }
+        }
+    }
+
+    @Test
+    func scrollViewsRestoreSeparatePositionsInOneVisit() async throws {
+        guard #available(iOS 18, *) else { return }
+
+        let history = RouteHistory()
+        let empty = history.snapshot
+        try await withWindow(RouteStack(routes: Routes(), history: history) {
+            SavedScrollPositions()
+        }) { _ in
+            try await waitUntil { history.snapshot != empty }
+        }
+
+        let saved = history.snapshot
+        let restored = RouteHistory(snapshot: saved)
+        var offsets: [String: CGFloat] = [:]
+        let stack = RouteStack(routes: Routes(), history: restored) {
+            HStack {
+                ForEach(["left", "right"], id: \.self) { key in
+                    ScrollView {
+                        Color.clear.frame(height: 2000)
+                    }
+                    .routeScrollPosition(key)
+                    .onScrollGeometryChange(for: CGFloat.self) {
+                        $0.contentOffset.y + $0.contentInsets.top
+                    } action: { _, y in
+                        offsets[key] = y
+                    }
+                }
+            }
+        }
+        try await withWindow(stack) { _ in
+            try await waitUntil { offsets == ["left": 120, "right": 450] }
+            #expect(restored.snapshot == saved)
+        }
+    }
+
+    private func restoredHistory(scrolledTo id: String) throws -> RouteHistory {
+        // A quarter of this row was above the top edge when the app quit.
+        let bookmark = RouteScrollBookmark(
+            offset: 125,
+            rows: [id: CGRect(x: 0, y: -25, width: 300, height: 100)],
+            viewportHeight: 300
+        )
+        let history = RouteHistory()
+        history.rootState.values["scrollPosition"] = try JSONEncoder().encode(bookmark)
+        return RouteHistory(snapshot: history.snapshot)
+    }
+
+    @Test
+    func scrollFollowsTheSameItemWhenRowsMoveAndResize() async throws {
+        guard #available(iOS 18, *) else { return }
+
+        let history = try restoredHistory(scrolledTo: "album")
+        let saved = history.snapshot
+        let rows = ScrollRows()
+        let stack = RouteStack(routes: Routes(), history: history) {
+            ScrollRowsView(rows: rows)
+        }
+        try await withWindow(stack) { _ in
+            try await waitUntil { rows.offset == 180 } // Two 80-point rows, plus a quarter.
+            rows.ids.swapAt(0, 2)
+            try await waitUntil { rows.offset == 20 }
+            rows.ids.insert("new", at: 0)
+            rows.height = 120
+            try await waitUntil { rows.offset == 150 }
+            rows.ids.removeAll { $0 == "album" }
+            try await waitUntil { rows.offset == 125 } // The saved point fallback.
+            #expect(history.snapshot == saved)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func restoresAnItemOutsideTheInitialLazyStackLayout(loadLater: Bool) async throws {
+        guard #available(iOS 18, *) else { return }
+
+        let history = try restoredHistory(scrolledTo: "50")
+        let rows = ScrollRows()
+        let ids = (0 ..< 100).map(String.init)
+        rows.ids = loadLater ? [] : ids
+        rows.height = 60
+        let stack = RouteStack(routes: Routes(), history: history) {
+            ScrollRowsView(rows: rows, lazy: true)
+        }
+        try await withWindow(stack) { _ in
+            if loadLater {
+                try await waitUntil { rows.offset == 125 }
+                rows.ids = ids
+            }
+            // Lazy stacks estimate the height of offscreen rows, so verify the
+            // item itself is a quarter of its height above the viewport.
+            try await waitUntil { abs((rows.origins["50"] ?? 0) + 15) < 0.5 }
         }
     }
 
@@ -115,6 +262,73 @@ private struct SheetHost: View {
         Text("Library")
             .routeSheet(routes: routes, item: $item, stacked: stacked, onDismiss: onDismiss)
             .onAppear { capture($item) }
+    }
+}
+
+@MainActor @Observable
+private final class ScrollRows {
+    var ids = ["first", "second", "album"]
+    var height: CGFloat = 80
+    var offset: CGFloat?
+    var origins: [String: CGFloat] = [:]
+}
+
+@available(iOS 18, *)
+private struct ScrollRowsView: View {
+    let rows: ScrollRows
+    var lazy = false
+
+    var body: some View {
+        ScrollView {
+            if lazy {
+                LazyVStack(spacing: 0) { items }
+            } else {
+                VStack(spacing: 0) { items }
+            }
+        }
+        .coordinateSpace(name: "viewport")
+        .routeScrollPosition()
+        .onScrollGeometryChange(for: CGFloat.self) {
+            $0.contentOffset.y + $0.contentInsets.top
+        } action: { _, y in
+            rows.offset = y
+        }
+    }
+
+    @ViewBuilder
+    private var items: some View {
+        ForEach(rows.ids, id: \.self) { id in
+            Text(id)
+                .frame(height: rows.height)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .named("viewport")).minY
+                } action: { y in
+                    rows.origins[id] = y
+                }
+                .routeScrollTarget(id: id)
+        }
+        Color.clear.frame(height: 1000)
+    }
+}
+
+private struct SavedScrollPositions: View {
+    @RouteStorage("left") private var left: CGFloat = 0
+    @RouteStorage("right") private var right: CGFloat = 0
+
+    var body: some View {
+        Color.clear.onAppear {
+            left = 120
+            right = 450
+        }
+    }
+}
+
+private struct StorageProbe: View {
+    @RouteStorage("sort") private var sort = "default"
+    let capture: (Binding<String>) -> Void
+
+    var body: some View {
+        Text(sort).onAppear { capture($sort) }
     }
 }
 

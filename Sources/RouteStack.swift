@@ -1,7 +1,8 @@
 import SwiftUI
 
 public struct RouteStack<Content: View>: View {
-    @State private var history = RouteHistory()
+    @State private var localHistory = RouteHistory()
+    private var suppliedHistory: RouteHistory?
 
     let routes: Routes
     let content: Content
@@ -11,7 +12,14 @@ public struct RouteStack<Content: View>: View {
         self.content = content()
     }
 
+    /// Use a caller-owned history, for example one restored from a snapshot.
+    public init(routes: Routes, history: RouteHistory, content: () -> Content) {
+        self.init(routes: routes, content: content)
+        suppliedHistory = history
+    }
+
     public var body: some View {
+        @Bindable var history = suppliedHistory ?? localHistory
         NavigationStack(path: $history.path) {
             content
                 .routesDestination(routes: routes, path: $history.path)
@@ -19,7 +27,6 @@ public struct RouteStack<Content: View>: View {
         .environment(history)
     }
 }
-
 
 #Preview {
     RouteStack(routes: previewRoutes) {

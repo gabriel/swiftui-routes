@@ -31,6 +31,7 @@ private struct RouteSheetModifier: ViewModifier {
                         }
                     } else {
                         routes.view(route)
+                            .environment(nil as RouteState?)
                     }
                 }
                 .environment(\.routeSheet, item)

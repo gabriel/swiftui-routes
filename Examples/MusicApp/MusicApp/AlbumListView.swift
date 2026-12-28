@@ -8,21 +8,7 @@ struct AlbumListView: View {
     private let albums = AlbumStore.library
 
     var body: some View {
-        SettingsForm {
-            Section("Library") {
-                ForEach(albums) { album in
-                    SettingsRow("\(album.title)", subtitle: "\(album.artist)") {
-                        Image(systemName: "chevron.right")
-                            .font(.caption.bold())
-                            .foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .push(album, style: .tap)
-                    .accessibilityIdentifier("album-\(album.id)")
-                }
-            }
-
+        AlbumForm {
             Section("Quick Actions") {
                 if let first = albums.first {
                     Label("Push first album", systemImage: "music.note.list")
@@ -37,12 +23,28 @@ struct AlbumListView: View {
                     }
                 }
 
-                if let featured = albums.last {
+                if let featured = AlbumStore.album(id: "echoes") {
                     Label("Deep link to \(featured.title)", systemImage: "link")
-                        .push(Route("/album/\(featured.id)"), style: .button(.default))
+                        .push(featured.route, style: .button(.default))
+                }
+            }
+
+            Section("Library") {
+                ForEach(albums) { album in
+                    SettingsRow("\(album.title)", subtitle: "\(album.artist)") {
+                        Image(systemName: "chevron.right")
+                            .font(.caption.bold())
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .push(album, style: .tap)
+                    .accessibilityIdentifier("album-\(album.id)")
+                    .routeScrollTarget(id: album.id)
                 }
             }
         }
+        .routeScrollPosition()
         .historyToolbar()
         .navigationTitle("Albums")
     }

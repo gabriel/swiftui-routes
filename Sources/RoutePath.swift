@@ -5,11 +5,24 @@ public typealias RoutePath = [AnyRoutable]
 
 public extension View {
     func routesDestination(routes: Routes, path: Binding<RoutePath>) -> some View {
-        navigationDestination(for: AnyRoutable.self) { route in
-            routes.view(route)
-                .environment(\.routePath, path) // Add to hierarchy for any new views
-        }
-        .environment(\.routePath, path) // Add for root view hierarchy
+        modifier(RouteDestinations(routes: routes, path: path))
+    }
+}
+
+private struct RouteDestinations: ViewModifier {
+    @Environment(RouteHistory.self) private var history: RouteHistory?
+    let routes: Routes
+    let path: Binding<RoutePath>
+
+    func body(content: Content) -> some View {
+        content
+            .environment(history?.rootState)
+            .environment(\.routePath, path)
+            .navigationDestination(for: AnyRoutable.self) { route in
+                routes.view(route)
+                    .environment(route.state)
+                    .environment(\.routePath, path)
+            }
     }
 }
 
