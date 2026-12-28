@@ -50,3 +50,9 @@
 ## Delegated prompt for the updated restart handling
 
 > Monitor the latest head of PR #13 in gabriel/swiftui-routes after the MusicApp window revision and atomic save fix on codex/gabriel/route-restoration in /Users/gabe/projects.next/swiftui-routes. Ignore superseded runs. Verify the macOS and iOS package and app tests on GitHub Actions, including both LibrarySessionTests and all scroll and restart tests. Investigate any failure, retry transient runner failures on the same commit, and fix, commit and push real failures, monitoring every updated head until both jobs pass. Do not use the desktop, launch apps locally, change workflows or snapshots, weaken tests, or merge. Report the final SHA, checks and any fixes. This prompt is logged.
+
+## Delegated monitoring follow-up
+
+> Independently monitor PR #13 gabriel/swiftui-routes, current head a9f8fd80a3ac37b6df047e45fee3bee76567ab90. Report when the macOS and iOS Tests jobs finish, with conclusions and relevant logs. Ignore superseded runs. Do not edit files or push. Do not use desktop/apps locally.
+
+> You are already the requested GPT-6 Luna sub-agent. I stopped the duplicate watcher. Do not delegate further or create any files for logging. Please send me the exact prompt used for pr13_watch for the log, and monitor the updated PR head yourself through completion, including any later prompt-log commit.
