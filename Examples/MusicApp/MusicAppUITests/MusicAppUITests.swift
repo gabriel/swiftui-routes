@@ -9,12 +9,18 @@ final class MusicAppUITests: XCTestCase {
     private func launch() {
         continueAfterFailure = false
         app.launchEnvironment["MUSICAPP_TEST_SESSION"] = session
+        #if os(macOS)
+        // Each test restores its own history. Ignore windows from unrelated runs.
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES"]
+        #endif
         app.launch()
         #if os(macOS)
         // macOS can restore a previous session with no open windows.
         if !app.windows.firstMatch.waitForExistence(timeout: 3) {
             app.typeKey("n", modifierFlags: .command)
         }
+        app.activate()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
         #endif
     }
 
@@ -39,9 +45,16 @@ final class MusicAppUITests: XCTestCase {
         #if os(macOS)
         app.buttons["history-back"].firstMatch
         #else
-        app.navigationBars.buttons.element(boundBy: 0)
+        let root = app.buttons["history-back"].firstMatch
+        return root.exists ? root : detailBar.buttons.element(boundBy: 0)
         #endif
     }
+
+    #if os(iOS)
+    private var detailBar: XCUIElement {
+        app.navigationBars.containing(.button, identifier: "history-forward").firstMatch
+    }
+    #endif
 
     private func sortOption(_ name: String) -> XCUIElement {
         #if os(macOS)
@@ -77,10 +90,16 @@ final class MusicAppUITests: XCTestCase {
         let window = app.windows.firstMatch
         #if os(macOS)
         let container = app.sheets.firstMatch.exists ? app.sheets.firstMatch : window
-        container.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -550)
         #else
-        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        let container = window
+        #endif
+        // A split view and a preview sheet can each have several scroll views.
+        let form = container.scrollViews.containing(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+        #if os(macOS)
+        form.scroll(byDeltaX: 0, deltaY: -550)
+        #else
+        let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
         start.press(forDuration: 0.1, thenDragTo: end, withVelocity: 600, thenHoldForDuration: 0.2)
         #endif
         // Pick the row nearest the middle so this works with different window sizes.
@@ -119,7 +138,7 @@ final class MusicAppUITests: XCTestCase {
         launch()
         XCTAssertTrue(app.buttons["album-midnight-blue"].firstMatch.waitForExistence(timeout: 5))
         _ = try await scrollAndLocateRow(prefix: "album-")
-        let top = app.navigationBars.firstMatch.frame.maxY
+        let top = detailBar.frame.maxY
         let snapshot = try app.windows.firstMatch.snapshot()
         let albums = rows(in: snapshot, prefix: "album-")
         let first = try XCTUnwrap(albums.filter { $0.frame.maxY > top }.min { $0.frame.minY < $1.frame.minY })
@@ -131,12 +150,105 @@ final class MusicAppUITests: XCTestCase {
         let album = app.buttons[first.identifier].firstMatch
         XCTAssertTrue(album.waitForExistence(timeout: 5))
         let frame = album.frame
-        let restoredY = frame.minY - app.navigationBars.firstMatch.frame.maxY
+        let restoredY = frame.minY - detailBar.frame.maxY
         let expectedY = y < 0 ? y * frame.height / first.frame.height : y
         XCTAssertGreaterThan(frame.height, first.frame.height)
         XCTAssertEqual(restoredY, expectedY, accuracy: 3, first.identifier)
     }
     #endif
+
+    private func showSidebarAtRoot() {
+        XCTAssertTrue(forward.waitForExistence(timeout: 5))
+        #if os(iOS)
+        if !app.buttons["sidebar-albums"].firstMatch.exists {
+            activate(back)
+        }
+        #endif
+        XCTAssertTrue(app.buttons["sidebar-albums"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    private func expectRoot() {
+        #if os(iOS)
+        // In a compact split view the system Back button opens the sidebar.
+        if !app.buttons["sidebar-albums"].firstMatch.exists {
+            XCTAssertTrue(back.isEnabled)
+            return
+        }
+        #endif
+        XCTAssertFalse(back.isEnabled)
+    }
+
+    func testSidebarNavigation() {
+        launch()
+        showSidebarAtRoot()
+        activate(app.buttons["sidebar-artists"].firstMatch)
+        let lanterns = app.buttons["album-lanterns"].firstMatch
+        XCTAssertTrue(lanterns.waitForExistence(timeout: 5))
+        XCTAssertTrue(lanterns.isHittable)
+        activate(lanterns)
+        expectAlbum("lanterns")
+        activate(back)
+        XCTAssertTrue(lanterns.waitForExistence(timeout: 5))
+
+        app.terminate()
+        launch()
+        XCTAssertTrue(lanterns.waitForExistence(timeout: 5))
+        XCTAssertTrue(lanterns.isHittable)
+        activate(forward)
+        expectAlbum("lanterns")
+        activate(back)
+        activate(back)
+        showSidebarAtRoot()
+        activate(app.buttons["sidebar-years"].firstMatch)
+        XCTAssertTrue(app.buttons["album-zenith"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["album-zenith"].firstMatch.isHittable)
+        XCTAssertFalse(forward.isEnabled)
+    }
+
+    func testSidebarSearch() {
+        launch()
+        showSidebarAtRoot()
+        let search = app.searchFields.firstMatch
+        activate(search)
+        search.typeText("Yellow Arch")
+        XCTAssertTrue(app.buttons["sidebar-artists"].firstMatch.waitForNonExistence(timeout: 5))
+        activate(app.buttons["sidebar-zenith"].firstMatch)
+        expectAlbum("zenith")
+
+        app.terminate()
+        launch()
+        expectAlbum("zenith")
+        #if os(macOS)
+        XCTAssertTrue(app.buttons["sidebar-zenith"].firstMatch.isHittable)
+        #else
+        if app.navigationBars["Music"].exists {
+            let selection = app.buttons["sidebar-zenith"].firstMatch
+            XCTAssertTrue(selection.isHittable)
+            XCTAssertTrue(selection.isSelected)
+        }
+        #endif
+        activate(back)
+        XCTAssertTrue(app.buttons["Preview second album"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(forward.isEnabled)
+    }
+
+    func testLibraryDeepLinkKeepsForwardHistory() throws {
+        app.launchEnvironment["MUSICAPP_TEST_SESSION"] = session
+        let artists = try XCTUnwrap(URL(string: "myapp://library/artists"))
+        app.open(artists)
+        let lanterns = app.buttons["album-lanterns"].firstMatch
+        activate(lanterns)
+        expectAlbum("lanterns")
+        activate(back)
+        XCTAssertTrue(lanterns.waitForExistence(timeout: 5))
+        app.terminate()
+
+        // Opening the current pane again must not push another visit.
+        app.open(artists)
+        XCTAssertTrue(lanterns.waitForExistence(timeout: 5))
+        activate(forward)
+        expectAlbum("lanterns")
+    }
 
     func testScrollRestoration() async throws {
         launch()
@@ -216,7 +328,7 @@ final class MusicAppUITests: XCTestCase {
         launch()
         XCTAssertTrue(forward.waitForExistence(timeout: 5))
         XCTAssertFalse(forward.isEnabled)
-        XCTAssertFalse(back.isEnabled)
+        expectRoot()
 
         let close = app.buttons["Close"].firstMatch
         activate(app.descendants(matching: .any)["album-golden-hour"].firstMatch)
@@ -271,7 +383,7 @@ final class MusicAppUITests: XCTestCase {
         app.terminate()
         launch()
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
-        XCTAssertFalse(back.isEnabled)
+        expectRoot()
         activate(forward)
         expectAlbum("golden-hour")
         expectSort("Album")

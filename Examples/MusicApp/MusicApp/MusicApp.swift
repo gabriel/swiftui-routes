@@ -10,15 +10,18 @@ struct MusicApp: App {
             LibraryView(session: session)
         }
         #if os(macOS)
-        .defaultSize(width: 600, height: 680)
+        .defaultSize(width: 840, height: 680)
         #endif
     }
 }
 
 private extension LibrarySession {
-    func album(for route: Route) -> Album? {
-        guard case let .path(_, match) = routes.resolver.resolve(route),
-              let id = match.param("id") else { return nil }
+    func destination(for route: Route) -> (any Routable)? {
+        guard case let .path(pattern, match) = routes.resolver.resolve(route) else { return nil }
+        if let pane = LibraryPane.allCases.first(where: { $0.route.path == pattern }) {
+            return pane
+        }
+        guard let id = match.param("id") else { return nil }
         return AlbumStore.album(id: id)
     }
 }
@@ -32,12 +35,13 @@ private struct LibraryView: View {
     @State private var sheet: Routable?
 
     var body: some View {
-        RouteStack(routes: routes, history: history) {
-            AlbumListView(sheet: $sheet)
+        LibraryBrowser(history: history) {
+            RouteStack(routes: routes, history: history) {
+                AlbumListView(pane: .albums)
+            }
         }
-        #if os(macOS)
-        .frame(minWidth: 400, minHeight: 420)
-        #endif
+        // Split views can host the detail toolbar above the navigation stack.
+        .environment(history)
         .routeSheet(routes: routes, item: $sheet, stacked: true)
         .onAppear(perform: restoreIfNeeded)
         .onChange(of: history.snapshot) { _, snapshot in
@@ -55,7 +59,7 @@ private struct LibraryView: View {
         guard let saved = session.restore(sceneData) else { return }
         record = saved
         sceneData = try? JSONEncoder().encode(saved)
-        history = RouteHistory(snapshot: saved.snapshot) { session.album(for: $0) }
+        history = RouteHistory(snapshot: saved.snapshot) { session.destination(for: $0) }
     }
 
     private func handleDeepLink(_ url: URL) {
@@ -68,11 +72,7 @@ private struct LibraryView: View {
         }
 
         sheet = nil
-        // Treat a link to the album already on screen as the same visit.
-        let destination = session.album(for: route)?.route ?? route
-        if history.path.last?.route != destination {
-            history.path.push(destination)
-        }
+        history.open(session.destination(for: route)?.route ?? route)
     }
 }
 
@@ -104,13 +104,21 @@ struct AlbumUnavailableView: View {
 struct CloseAlbumButton: View {
     @Environment(\.routePath) private var path
     @Environment(\.routeSheet) private var sheet
+    #if os(iOS)
+    @Environment(\.dismiss) private var dismiss
+    #endif
 
     var body: some View {
         Button("Close", systemImage: "xmark") {
             if path.wrappedValue.isEmpty {
                 sheet.wrappedValue = nil
             } else {
+                #if os(iOS)
+                // A native pop keeps the compact split view on its detail column.
+                dismiss()
+                #else
                 path.pop()
+                #endif
             }
         }
     }
@@ -125,6 +133,9 @@ extension View {
 private struct HistoryToolbar: ViewModifier {
     @Environment(RouteHistory.self) private var history
     @Environment(\.routeSheet) private var sheet
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
 
     func body(content: Content) -> some View {
         #if os(macOS)
@@ -158,7 +169,8 @@ private struct HistoryToolbar: ViewModifier {
         // Keep the native Back button, its history menu and the swipe gesture.
         content.toolbar {
             ToolbarItemGroup(placement: .topBarLeading) {
-                if !history.canGoBack {
+                // The compact split view already provides Back to the sidebar.
+                if !history.canGoBack && (sizeClass != .compact || sheet.wrappedValue != nil) {
                     backButton
                 }
                 forwardButton
