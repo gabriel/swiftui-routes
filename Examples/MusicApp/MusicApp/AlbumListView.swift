@@ -40,6 +40,7 @@ struct AlbumListView: View {
                     .accessibilityElement(children: .combine)
                     .push(album, style: .tap)
                     .accessibilityIdentifier("album-\(album.id)")
+                    .routeScrollTarget(id: album.id)
                 }
             }
         }

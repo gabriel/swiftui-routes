@@ -65,6 +65,13 @@ final class MusicAppUITests: XCTestCase {
         let y: CGFloat
     }
 
+    private func rows(in node: any XCUIElementSnapshot, prefix: String) -> [any XCUIElementSnapshot] {
+        if node.identifier.hasPrefix(prefix) {
+            return [node]
+        }
+        return node.children.flatMap { rows(in: $0, prefix: prefix) }
+    }
+
     private func scrollAndLocateRow(prefix: String) async throws -> RowPosition {
         let window = app.windows.firstMatch
         #if os(macOS)
@@ -77,14 +84,8 @@ final class MusicAppUITests: XCTestCase {
         #endif
         // Pick the row nearest the middle so this works with different window sizes.
         let snapshot = try window.snapshot()
-        func rows(in node: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
-            if node.identifier.hasPrefix(prefix) {
-                return [node]
-            }
-            return node.children.flatMap { rows(in: $0) }
-        }
         let middle = snapshot.frame.midY
-        let row = try XCTUnwrap(rows(in: snapshot).min {
+        let row = try XCTUnwrap(rows(in: snapshot, prefix: prefix).min {
             abs($0.frame.midY - middle) < abs($1.frame.midY - middle)
         })
         // The scroll event can finish before the last frame of momentum.
@@ -110,6 +111,31 @@ final class MusicAppUITests: XCTestCase {
         XCTAssertEqual(row.frame.midY - app.windows.firstMatch.frame.minY, position.y,
                        accuracy: 3, position.id, file: file, line: line)
     }
+
+    #if os(iOS)
+    func testScrollRestorationWithLargerText() async throws {
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        launch()
+        XCTAssertTrue(app.buttons["album-midnight-blue"].firstMatch.waitForExistence(timeout: 5))
+        _ = try await scrollAndLocateRow(prefix: "album-")
+        let top = app.navigationBars.firstMatch.frame.maxY
+        let snapshot = try app.windows.firstMatch.snapshot()
+        let albums = rows(in: snapshot, prefix: "album-")
+        let first = try XCTUnwrap(albums.filter { $0.frame.maxY > top }.min { $0.frame.minY < $1.frame.minY })
+        let y = first.frame.minY - top
+
+        app.terminate()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        launch()
+        let album = app.buttons[first.identifier].firstMatch
+        XCTAssertTrue(album.waitForExistence(timeout: 5))
+        let frame = album.frame
+        let restoredY = frame.minY - app.navigationBars.firstMatch.frame.maxY
+        let expectedY = y < 0 ? y * frame.height / first.frame.height : y
+        XCTAssertGreaterThan(frame.height, first.frame.height)
+        XCTAssertEqual(restoredY, expectedY, accuracy: 3, first.identifier)
+    }
+    #endif
 
     func testScrollRestoration() async throws {
         launch()

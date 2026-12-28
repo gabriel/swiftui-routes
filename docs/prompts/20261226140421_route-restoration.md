@@ -34,3 +34,11 @@
 ## Delegated prompt for simulator selection
 
 > Monitor the latest PR #13 commit in gabriel/swiftui-routes that uses Xcode’s TARGET_DEVICE_IDENTIFIER for the simulator boot check. Do not retry the previous simctl filter failure. Verify the new iOS and Mac jobs through the MusicApp tests. Report any new stall or failure and available diagnostics before making changes. Keep native UI automation on GitHub Actions. Do not control the local desktop, launch apps, change workflows or snapshots, or merge. This prompt is logged.
+
+## Follow-up request
+
+> Can we save the scroll position relative to the visible item instead of just points so it still works when the content or text size changes?
+
+## Delegated prompt for item-relative scroll restoration checks
+
+> Monitor PR #13 in gabriel/swiftui-routes for the item-relative scroll restoration commit on codex/gabriel/route-restoration in /Users/gabe/projects.next/swiftui-routes. Verify the latest head and both GitHub Actions jobs, including the package and MusicApp tests. Retry transient runner failures on the same commit. If a real code or test failure occurs, diagnose it, fix it, commit and push the fix, then monitor each new head until both jobs pass. Keep all native Mac UI automation on GitHub Actions. Do not control the local desktop, launch apps locally, change workflows, weaken tests, update snapshots or merge. Report the final SHA, checks and any fixes. This prompt is logged.

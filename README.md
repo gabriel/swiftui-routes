@@ -243,20 +243,28 @@ Use distinct keys within a screen. Each push gets fresh storage. Back and Forwar
 
 ### Remembering scroll position
 
-Apply `.routeScrollPosition()` to a vertical SwiftUI `ScrollView` on iOS 18+, macOS 15+, tvOS 18+, watchOS 11+ or visionOS 2+. When scrolling stops, it saves the distance from the top for that visit. Back and Forward restore it automatically. Saving the history snapshot also preserves it across restarts.
+Apply `.routeScrollPosition()` to a vertical SwiftUI `ScrollView` and mark each row with `.routeScrollTarget(id:)`. Use a stable string ID that is unique in that scroll view and survives relaunches. A model ID works even when the row moves to a different index.
 
 ```swift
 ScrollView {
     VStack {
         ForEach(albums) { album in
-            Text(album.title).push(album)
+            Text(album.title)
+                .push(album)
+                .routeScrollTarget(id: album.id)
         }
     }
 }
 .routeScrollPosition()
 ```
 
-Give each scroll view on the same screen a distinct storage key, such as `.routeScrollPosition("recommendations")`. The default is `"scrollPosition"`. The position is measured in points, so changes to the content, row heights or text size can change which item appears there. Use a `ScrollView` for this modifier. On iOS, `Form` and `List` use different scrolling behavior.
+When scrolling stops, the visit remembers the first visible marked row and how much of it is above the top edge. If a quarter of an album row is clipped, Back and Forward restore it a quarter of the way through, even after other albums move or the text grows. Saving the history snapshot preserves this across restarts. A gap above the row keeps its size in points.
+
+The saved distance from the top is a fallback for missing items, unmarked content and older snapshots. Give each scroll view on the same screen a distinct storage key, such as `.routeScrollPosition("recommendations")`. The default is `"scrollPosition"`.
+
+In a `LazyVStack`, apply `.routeScrollTarget(id:)` last on each direct child. This lets SwiftUI locate a saved row outside the initial layout. The modifier retries the lookup as more content loads.
+
+These modifiers require iOS 18+, macOS 15+, tvOS 18+, watchOS 11+ or visionOS 2+. Use a `ScrollView`. On iOS, `Form` and `List` use different scrolling behavior.
 
 ### Restoring after a restart
 

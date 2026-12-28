@@ -18,9 +18,9 @@ Choose **Preview second album** to open a sheet with its own stack. Choose **Vie
 1. Scroll partway through the 40 albums and open one near the middle of the window.
 2. Scroll down its recommendations. Notice which row is at the top, then use **Back** to return to the same spot in the library.
 3. Quit and relaunch at the library. The list should still be scrolled. Use **Forward** to return to the same recommendations.
-4. Scroll farther, let the list settle and restart again. The album should reopen at the new position.
+4. On iOS, scroll until a row is partly hidden at the top. Let the list settle and quit. Increase Text Size in Settings and reopen MusicApp. The same album should be at the top with the same fraction of its row hidden.
 
-[AlbumListView](MusicApp/AlbumListView.swift) and [AlbumDetailView](MusicApp/AlbumDetailView.swift) each use `.routeScrollPosition()`. The detail view also uses `@RouteStorage` for its sort order. [MusicApp](MusicApp/MusicApp.swift) saves the history when navigation, the sort order or a scroll position changes and looks up albums by ID on restore.
+[AlbumListView](MusicApp/AlbumListView.swift) and [AlbumDetailView](MusicApp/AlbumDetailView.swift) each use `.routeScrollPosition()` and mark their rows with `.routeScrollTarget(id:)`. Each visit remembers the first visible album by ID and falls back to the saved distance from the top if that album disappears. The detail view also uses `@RouteStorage` for its sort order. [MusicApp](MusicApp/MusicApp.swift) saves the history when navigation, the sort order or a scroll position changes.
 
 Each window uses its own scene storage. If the system starts a fresh session, the first window resumes the last saved library from user defaults. Additional new windows start at Albums. Preview sheets are temporary and never overwrite the library history.
 

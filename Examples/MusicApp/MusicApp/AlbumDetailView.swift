@@ -59,6 +59,7 @@ struct AlbumDetailView: View {
                                 .accessibilityLabel("View \(candidate.title) by \(candidate.artist)")
                                 .accessibilityIdentifier("recommend-\(candidate.id)")
                         }
+                        .routeScrollTarget(id: candidate.id)
                     }
                 }
             }
