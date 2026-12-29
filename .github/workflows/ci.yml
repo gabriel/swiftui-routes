@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,24 +12,46 @@ permissions:
 jobs:
   macos:
     name: macOS tests and snapshots
-    runs-on: xcode-27
-    timeout-minutes: 20
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    # The runner's job-start hook independently checks the repository, actor and event.
+    runs-on: >-
+      ${{ fromJSON(
+        github.repository == 'gabriel/swiftui-routes' &&
+        github.actor == 'gabriel' && github.triggering_actor == 'gabriel' &&
+        ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+         (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/')) ||
+         (github.event_name == 'pull_request' &&
+          github.event.pull_request.user.login == 'gabriel' &&
+          github.event.pull_request.head.repo.full_name == github.repository)) &&
+        '["self-hosted", "macOS", "ARM64", "tart-public", "swiftui-routes-ci"]' ||
+        '["xcode-27"]') }}
+    timeout-minutes: 60
     steps:
+      - name: Prepare the shared graphical session
+        if: runner.environment == 'self-hosted'
+        uses: gabriel/macos-release/runner-ci@529582b34627e676ec566834674115cdfc219c08
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Select Xcode 27.2 on the hosted image
+        if: runner.environment == 'github-hosted'
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Compile package tests
+        run: swift build --build-tests --force-resolved-versions --jobs 2
       - name: Run Swift package tests
         env:
           SNAPSHOT_ARTIFACTS: ${{ runner.temp }}/snapshots
-        run: swift test --force-resolved-versions
+        run: ${{ runner.environment == 'self-hosted' && 'runner-ci-session' || '' }} swift test --skip-build --force-resolved-versions
+      - name: Build MusicApp and its UI tests
+        run: |
+          xcodebuild build-for-testing -project Examples/MusicApp/MusicApp.xcodeproj -scheme MusicApp \
+            -destination 'platform=macOS' -onlyUsePackageVersionsFromResolvedFile \
+            -derivedDataPath "$RUNNER_TEMP/MusicApp" -jobs 2
       - name: Test MusicApp navigation
         run: |
-          xcodebuild test -project Examples/MusicApp/MusicApp.xcodeproj -scheme MusicApp \
-            -destination 'platform=macOS' \
-            -parallel-testing-enabled NO \
-            -onlyUsePackageVersionsFromResolvedFile \
+          ${{ runner.environment == 'self-hosted' && 'runner-ci-session' || '' }} xcodebuild test-without-building \
+            -project Examples/MusicApp/MusicApp.xcodeproj -scheme MusicApp \
+            -destination 'platform=macOS' -onlyUsePackageVersionsFromResolvedFile \
+            -derivedDataPath "$RUNNER_TEMP/MusicApp" -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/MusicApp.xcresult"
       - name: Save snapshots and MusicApp test results
         if: failure()

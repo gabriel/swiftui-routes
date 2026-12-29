@@ -327,7 +327,7 @@ This keeps navigation declarative and avoids mutual dependencies between package
 
 ## Running the tests
 
-[GitHub Actions](.github/workflows/ci.yml) runs the full suite on macOS and iOS for every pull request and push to `main`. To reproduce the checks with the Xcode versions listed in the workflow, run these commands from the package root.
+[GitHub Actions](.github/workflows/ci.yml) runs the full suite on macOS and iOS for every pull request and push to `main`. Trusted macOS jobs use the Tart VM and take the shared session lock for snapshots and MusicApp UI tests. The iOS tests run separately on the hosted simulator. To reproduce the checks, run these commands from the package root.
 
 ```sh
 swift test --force-resolved-versions
